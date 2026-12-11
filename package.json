@@ -1,0 +1,16 @@
+{
+  "name": "verlihub-admin",
+  "version": "1.0.0",
+  "description": "Desktop admin client for Direct Connect hubs: Verlihub, uHub, YnHub and PtokaX.",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "license": "MIT",
+  "dependencies": {
+    "iconv-lite": "^0.6.3"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0"
+  }
+}

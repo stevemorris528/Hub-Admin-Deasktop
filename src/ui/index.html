@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>Hub Admin</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="hubtabs" id="hubTabs"></div>
+  <aside class="sidebar">
+    <div class="brand">Hub <span>Admin</span></div>
+    <nav id="nav">
+      <a data-page="dashboard" class="active"><i>⌂</i>Dashboard</a>
+      <a data-page="docs" class="vh-only"><i>✎</i>MOTD &amp; docs</a>
+      <a data-page="welcome" class="vh-only"><i>✉</i>Welcome PM</a>
+      <a data-page="users"><i>☺</i>Users <b id="navUserCount"></b></a>
+      <a data-page="reg" class="vh-only"><i>☷</i>Registered users</a>
+      <a data-page="uhreg" class="uh-only"><i>☷</i>Registered users</a>
+      <a data-page="ynreg" class="yn-only" data-yc="showreg addreg usershowreg"><i>☷</i>Accounts</a>
+      <a data-page="ynbans" class="yn-only" data-yc="shownickbans showipbans showdnsbans showclientbans showtemp"><i>⊘</i>Bans</a>
+      <a data-page="yntext" class="yn-only" data-yc="listtextcommand"><i>✎</i>Text commands</a>
+      <a data-page="ynset" class="yn-only"><i>⚙</i>Hub settings</a>
+      <a data-page="pxreg" class="px-only" data-pc="addreguser reguser delreguser"><i>☷</i>Accounts</a>
+      <a data-page="pxbans" class="px-only" data-pc="getbans getpermbans gettempbans getrangebans getrangepermbans getrangetempbans"><i>⊘</i>Bans</a>
+      <a data-page="pxscripts" class="px-only" data-pc="getscripts"><i>❐</i>Scripts</a>
+      <a data-page="hublists" class="vh-only"><i>⌖</i>Hublists</a>
+      <a data-page="bot"><i>✦</i>AI bot</a>
+      <a data-page="settings" class="vh-only"><i>⚙</i>Hub settings</a>
+      <a data-page="chat"><i>☰</i>Chat &amp; console</a>
+      <a data-page="connect"><i>⇄</i>Connection</a>
+    </nav>
+    <div class="conn" id="connBox">
+      <span class="dot" id="connDot"></span>
+      <div><div id="connText">Not connected</div><small id="connHub"></small></div>
+    </div>
+  </aside>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section class="page active" id="page-dashboard">
+      <header><h1 id="dashHubName">Dashboard</h1><p id="dashTopic" class="muted">Connect to your hub to get started.</p></header>
+      <div class="stats">
+        <div class="stat"><small>Users online</small><strong id="statUsers">–</strong></div>
+        <div class="stat"><small>Operators online</small><strong id="statOps">–</strong></div>
+        <div class="stat"><small>Total share</small><strong id="statShare">–</strong></div>
+        <div class="stat welcome-stat vh-only">
+          <small>Welcome PM on connect</small>
+          <label class="switch big"><input type="checkbox" id="dashWelcome"><span></span></label>
+          <em id="dashWelcomeState">–</em>
+        </div>
+        <div class="stat bot-stat plain" id="dashBotTile">
+          <small>AI bot</small>
+          <strong id="dashBotRun">–</strong>
+          <em id="dashBotState">–</em>
+        </div>
+        <div class="stat uh-only" title="From the hub's !stats. Updates every minute."><small>Hub users / limit</small><strong id="uhUsers">–</strong><em id="uhUsersNote"></em></div>
+        <div class="stat uh-only" title="From the hub's !stats. Updates every minute."><small>Hub network</small><strong id="uhNet" class="sm">–</strong><em id="uhNetNote"></em></div>
+        <div class="stat uh-only" title="From the hub's !uptime. Updates every minute."><small>Hub uptime</small><strong id="uhUptime" class="sm">–</strong></div>
+        <div class="stat yn-only" title="From the hub's §hubinfo. Updates every minute."><small>Hub users / limit</small><strong id="ynUsers">–</strong><em id="ynUsersNote"></em></div>
+        <div class="stat yn-only" title="From the hub's §hubinfo. Updates every minute."><small>Hub CPU</small><strong id="ynCpu">–</strong></div>
+        <div class="stat yn-only" title="From the hub's §hubinfo. Updates every minute."><small>Hub RAM</small><strong id="ynRam" class="sm">–</strong><em id="ynRamNote"></em></div>
+        <div class="stat yn-only" title="From the hub's §hubinfo. Updates every minute."><small>Hub uptime</small><strong id="ynUptime" class="sm">–</strong><em id="ynUptimeNote"></em></div>
+        <div class="stat px-only" title="Worked out from what the hub said when you connected."><small>Hub uptime</small><strong id="pxUptime" class="sm">–</strong><em id="pxUptimeNote"></em></div>
+        <div class="stat sys-stat vh-only" title="From the hub's !sysinfo. Updates every minute."><small>Hub CPU</small><strong id="statCpu">–</strong><em id="statCpuNote"></em></div>
+        <div class="stat sys-stat vh-only" title="From the hub's !sysinfo. Updates every minute."><small>Hub RAM</small><strong id="statRam">–</strong><em id="statRamNote"></em></div>
+        <div class="stat sys-stat vh-only" title="From the hub's !hubinfo. Updates every minute."><small>Hub uptime</small><strong id="statUptime" class="sm">–</strong><em id="statUptimeNote"></em></div>
+      </div>
+      <div class="login-now vh-only" id="dashLogin"></div>
+      <h2>Quick actions</h2>
+      <div class="actions yn-only" id="ynTiles"></div>
+      <div class="actions px-only" id="pxTiles"></div>
+      <div class="actions uh-only">
+        <button class="tile" data-uh="broadcast"><i>📢</i><b>Broadcast</b><small>Send a message to everyone</small></button>
+        <button class="tile" data-uh="topic"><i>T</i><b>Change topic</b><small>Set the hub topic</small></button>
+        <button class="tile" data-uh="resettopic"><i>↺</i><b>Reset topic</b><small>Back to the default topic</small></button>
+        <button class="tile" data-uh="showtopic"><i>¶</i><b>Show topic</b><small>The topic now</small></button>
+        <button class="tile" data-go="users"><i>☺</i><b>Kick / ban / redirect</b><small>Manage connected users</small></button>
+        <button class="tile" data-uh="unban"><i>↺</i><b>Unban</b><small>Remove a ban by nick, CID or IP</small></button>
+        <button class="tile" data-go="uhreg"><i>☷</i><b>Registered users</b><small>Add, change or delete accounts</small></button>
+        <button class="tile" data-uh="whoip"><i>⌖</i><b>Find by IP</b><small>Users matching an IP or range</small></button>
+        <button class="tile" data-go="bot"><i>✦</i><b>AI bot</b><small>Switches, texts, spend and test chat</small></button>
+        <button class="tile" data-uh="history"><i>☰</i><b>Chat history</b><small>The last chat messages</small></button>
+        <button class="tile danger" data-uh="historycleanup"><i>⌫</i><b>Clear chat history</b><small>Delete all stored messages</small></button>
+        <button class="tile" data-uh="log"><i>❐</i><b>Hub log</b><small>Who left, when and why</small></button>
+        <button class="tile" data-uh="loglevel"><i>≡</i><b>Log level</b><small>Show or set it</small></button>
+        <button class="tile" data-uh="stats"><i>ℹ</i><b>Hub statistics</b><small>Users and network use</small></button>
+        <button class="tile" data-uh="uptime"><i>⏱</i><b>Uptime</b><small>How long the hub has run</small></button>
+        <button class="tile" data-uh="version"><i>v</i><b>Version</b><small>The hub's uHub version</small></button>
+        <button class="tile" data-uh="myip"><i>⇄</i><b>My IP</b><small>Your address as the hub sees it</small></button>
+        <button class="tile" data-uh="help"><i>?</i><b>Commands</b><small>The hub's !help list</small></button>
+        <button class="tile" data-uh="reload"><i>⟳</i><b>Reload hub</b><small>Reload the hub's configuration</small></button>
+        <button class="tile danger" data-uh="shutdown"><i>⚠</i><b>Shut down hub</b><small>Stops uHub completely</small></button>
+      </div>
+      <div class="actions vh-only">
+        <button class="tile" data-go="docs" data-doc="motd"><i>✎</i><b>Edit MOTD</b><small>Message shown when users join</small></button>
+        <button class="tile" data-go="docs" data-doc="rules"><i>§</i><b>Edit rules</b><small>The +rules text</small></button>
+        <button class="tile" data-go="docs"><i>❐</i><b>All docs</b><small>Help, FAQ and every other text</small></button>
+        <button class="tile" data-go="welcome"><i>✉</i><b>Welcome PM</b><small>Edit the private welcome message</small></button>
+        <button class="tile" data-go="bot"><i>✦</i><b>AI bot</b><small>Switches, texts, spend and test chat</small></button>
+        <button class="tile" data-act="broadcast"><i>📢</i><b>Broadcast</b><small>Send a message to everyone</small></button>
+        <button class="tile" data-act="topic"><i>T</i><b>Change topic</b><small>Set the hub topic</small></button>
+        <button class="tile" data-go="users"><i>☺</i><b>Kick / ban</b><small>Manage connected users</small></button>
+        <button class="tile" data-act="unban"><i>↺</i><b>Unban</b><small>Remove a ban by nick or IP</small></button>
+        <button class="tile" data-act="hublist"><i>⌖</i><b>Broadcast to hublists</b><small>Register the hub on all hublists now</small></button>
+        <button class="tile" data-act="reload"><i>⟳</i><b>Reload hub</b><small>Reload config, triggers and lists</small></button>
+        <button class="tile" data-act="hubinfo"><i>ℹ</i><b>Hub info</b><small>Uptime, version, load</small></button>
+        <button class="tile" data-go="settings"><i>⚙</i><b>Hub settings</b><small>Name, topic, limits…</small></button>
+        <button class="tile danger" data-act="restart"><i>⚠</i><b>Restart hub</b><small>Disconnects everyone</small></button>
+      </div>
+      <h2>Last hub reply</h2>
+      <pre class="reply" id="dashReply">—</pre>
+    </section>
+
+    <!-- DOCS -->
+    <section class="page" id="page-docs">
+      <header><h1>MOTD &amp; docs</h1><p class="muted">Every text the hub can send (MOTD, rules, help…). Pick one to edit.</p></header>
+      <div class="split">
+        <div class="list-pane">
+          <div class="row"><button id="docsRefresh" class="ghost">⟳ Refresh</button><button id="docsNew">+ New doc</button></div>
+          <ul id="docList" class="list"></ul>
+        </div>
+        <div class="editor-pane" id="docEditor">
+          <div class="empty">Select a doc on the left.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WELCOME PM -->
+    <section class="page" id="page-welcome">
+      <header><h1>Welcome PM</h1><p class="muted">A private message the hub sends each user right after they connect. It is a doc (+welcomepm), not a hub setting. Verlihub's own one-line welcome per class (msg_welcome_guest … msg_welcome_master) is under Hub settings → Common.</p></header>
+      <div class="card">
+        <div class="row between">
+          <div><b>Send welcome PM</b><div class="muted" id="welState">Loading…</div></div>
+          <label class="switch big"><input type="checkbox" id="welOn"><span></span></label>
+        </div>
+        <label>Sent from (nick shown as sender, empty = hub bot)<input id="welSender" placeholder="e.g. Welcome-Bot"></label>
+        <label>Message
+          <textarea id="welText" rows="10" placeholder="Hi %[NICK], welcome to %[HUBNAME]!"></textarea>
+        </label>
+        <div class="vars" id="welVars"></div>
+        <div class="row">
+          <label class="inline">Who gets it: from <select id="welMin"></select></label>
+          <label class="inline">to <select id="welMax"></select></label>
+        </div>
+        <div class="row"><button id="welSave">Save welcome PM</button><span class="muted" id="welMsg"></span></div>
+      </div>
+      <div class="login-now" id="welLogin"></div>
+      <h2>Other messages sent on login</h2>
+      <p class="muted">Turn any other login message on or off, or switch it between main chat and private message.</p>
+      <table class="table" id="loginTable"><thead><tr><th>Doc</th><th>Sent on login</th><th>As PM</th><th>Classes</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <!-- USERS -->
+    <section class="page" id="page-users">
+      <header><h1>Users</h1><p class="muted">Everyone connected right now.</p></header>
+      <div class="row"><input id="userFilter" placeholder="Filter by nick, description or IP…"></div>
+      <table class="table" id="userTable"><thead><tr><th>Nick</th><th>Description</th><th>Share</th><th>IP</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <!-- REGISTERED USERS -->
+    <section class="page" id="page-reg">
+      <header><h1>Registered users</h1><p class="muted">Accounts saved on the hub. Change nick, class or password, or add new ones.</p></header>
+      <div class="card">
+        <b>Add new user</b>
+        <div class="grid3">
+          <label>Nick<input id="regNick" placeholder="Nick"></label>
+          <label>Class<select id="regClass"></select></label>
+          <label>Password<div class="inrow"><input id="regPass" placeholder="Password"><button class="ghost small" id="regGen" type="button">Generate</button></div></label>
+        </div>
+        <div class="row"><button id="regAdd">Register user</button><span class="muted">Give the user their password. They can change it later with +passwd.</span></div>
+      </div>
+      <div class="row"><input id="regFilter" placeholder="Filter by nick…"><select id="regClassFilter" style="max-width:200px"></select><button id="regRefresh" class="ghost">⟳ Refresh</button></div>
+      <table class="table" id="regTable"><thead><tr><th>Nick</th><th>Class</th><th>Online</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <!-- REGISTERED USERS (uHub) -->
+    <section class="page" id="page-uhreg">
+      <header><h1>Registered users</h1><p class="muted">Accounts saved on the hub. uHub only lets you change accounts below your own level, and not your own.</p></header>
+      <div class="card">
+        <b>Add new user</b>
+        <div class="grid3">
+          <label>Nick<input id="uhRegNick" placeholder="Nick"></label>
+          <label>Level<select id="uhRegLevel"></select></label>
+          <label>Password<div class="inrow"><input id="uhRegPass" placeholder="Password"><button class="ghost small" id="uhRegGen" type="button">Generate</button></div></label>
+        </div>
+        <div class="row"><button id="uhRegAdd">Register user</button><span class="muted">Give the user their password.</span></div>
+      </div>
+      <div class="row"><input id="uhRegFilter" placeholder="Filter by nick…"><button id="uhRegRefresh" class="ghost">⟳ Refresh</button><span class="muted" id="uhRegMore"></span></div>
+      <table class="table" id="uhRegTable"><thead><tr><th>Nick</th><th>Level</th><th>Online</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <!-- HUBLISTS -->
+    <!-- YNHUB: accounts -->
+    <section class="page" id="page-ynreg">
+      <header><h1>Accounts</h1><p class="muted">YnHub shows you the accounts below your own level.</p></header>
+      <div class="card" data-yc="addreg">
+        <b>Add account</b>
+        <div class="grid2">
+          <label>Nick<input id="ynRegNick" placeholder="Nick"></label>
+          <label>Profile<select id="ynRegProfile"></select></label>
+          <label>Password<div class="inrow"><input id="ynRegPass" placeholder="Password"><button class="ghost small" id="ynRegGen" type="button">Generate</button></div></label>
+          <label>Only from IP / range (optional)<input id="ynRegIp" placeholder="10.0.*"></label>
+        </div>
+        <div class="row"><button id="ynRegAdd">Add account</button><span class="muted">Give the user their password.</span></div>
+      </div>
+      <div class="row" data-yc="showreg"><input id="ynRegFilter" placeholder="Search nick (* = any)"><select id="ynRegFilterProfile"></select><button id="ynRegRefresh" class="ghost">⟳ Search</button><span class="muted" id="ynRegMsg"></span></div>
+      <table class="table" id="ynRegTable" data-yc="showreg"><thead><tr><th>Nick</th><th>Profile</th><th>Expires</th><th></th></tr></thead><tbody></tbody></table>
+      <div data-yc="usershowreg">
+        <h2>Registered nicks</h2>
+        <p class="muted">Nicks with a password but no profile. An account with the same nick wins over these.</p>
+        <div class="row" data-yc="useraddreg"><input id="ynNickNew" placeholder="Nick"><input id="ynNickPass" placeholder="Password"><button class="ghost" id="ynNickGen" type="button">Generate</button><button id="ynNickAdd">Register nick</button></div>
+        <div class="row"><input id="ynNickFilter" placeholder="Search nick (* = any)"><button id="ynNickRefresh" class="ghost">⟳ Search</button><span class="muted" id="ynNickMsg"></span></div>
+        <table class="table" id="ynNickTable"><thead><tr><th>Nick</th><th></th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <!-- YNHUB: bans -->
+    <section class="page" id="page-ynbans">
+      <header><h1>Bans</h1><p class="muted">Nick, IP, DNS and client bans, and the temporary bans from kicks.</p></header>
+      <div class="row yn-tabs" id="ynBanTabs"></div>
+      <div class="card" id="ynBanNew">
+        <b>Add ban</b>
+        <div class="grid3">
+          <label><span id="ynBanWhatLabel">Nick</span><input id="ynBanWhat"></label>
+          <label id="ynBanHoursL">Hours (empty = permanent)<input id="ynBanHours" placeholder="permanent"></label>
+          <label>Reason<input id="ynBanReason"></label>
+        </div>
+        <div class="row"><button id="ynBanAdd" class="danger">Ban</button></div>
+      </div>
+      <div class="row"><input id="ynBanFilter" placeholder="Search (* = any)"><button id="ynBanRefresh" class="ghost">⟳ Search</button><button id="ynBanClear" class="ghost danger-text">Clear all</button><span class="muted" id="ynBanMsg"></span></div>
+      <table class="table" id="ynBanTable"><thead></thead><tbody></tbody></table>
+    </section>
+
+    <!-- YNHUB: text commands -->
+    <section class="page" id="page-yntext">
+      <header><h1>Text commands</h1><p class="muted">The hub's own texts: message of the day, connect message and so on. New ones are made in the YnHub window.</p></header>
+      <div class="row"><button id="ynTextRefresh" class="ghost">⟳ Refresh</button><span class="muted" id="ynTextMsg"></span></div>
+      <table class="table" id="ynTextTable"><thead><tr><th>Name</th><th></th></tr></thead><tbody></tbody></table>
+      <div class="card hidden" id="ynTextEd" style="margin-top:14px"><b id="ynTextName"></b>
+        <label>Text<textarea id="ynTextArea" rows="14"></textarea></label>
+        <div class="row"><button id="ynTextSave">Save</button><span class="muted">The hub fills in &lt;nick&gt;, &lt;ip&gt;, &lt;users&gt;, &lt;uptime&gt;, &lt;share&gt; and so on.</span></div>
+      </div>
+    </section>
+
+    <!-- YNHUB: hub settings -->
+    <section class="page" id="page-ynset">
+      <header><h1>Hub settings</h1><p class="muted">What YnHub lets you change from inside the hub. The rest is in the YnHub window.</p></header>
+      <h2>Limits</h2><table class="table" id="ynLimits"><thead><tr><th>Setting</th><th>Now</th><th></th></tr></thead><tbody></tbody></table>
+      <div data-yc="showredirects"><h2>Redirects</h2><table class="table" id="ynRedirects"><thead><tr><th>When</th><th>Sent to</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div data-yc="addchatroom delchatroom"><h2>Chat rooms</h2><div class="row"><input id="ynRoom" placeholder="Chat room name"><button id="ynRoomAdd" data-yc="addchatroom">Add</button><button id="ynRoomDel" class="danger" data-yc="delchatroom">Delete</button></div></div>
+      <div data-yc="showisp"><h2>ISPs</h2>
+        <div class="row"><input id="ynIspName" placeholder="New ISP name (one word)" data-yc="addisp"><input id="ynIspPrefix" placeholder="Nick prefix (optional)" data-yc="addisp"><button id="ynIspAdd" data-yc="addisp">Add ISP</button><button id="ynIspMatch" class="ghost" data-yc="matchisp">Match an IP</button><button id="ynIspSearch" class="ghost" data-yc="searchisp">Search IPs</button></div>
+        <table class="table" id="ynIsps"><thead><tr><th>ISP</th><th>Prefix</th><th></th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <!-- PTOKAX: accounts -->
+    <section class="page" id="page-pxreg">
+      <header><h1>Accounts</h1><p class="muted">Accounts saved on the hub.</p></header>
+      <div class="row"><input id="pxRegFilter" placeholder="Filter by nick or profile…"><button id="pxRegRefresh" class="ghost">⟳ Refresh</button><span class="muted" id="pxRegMsg"></span></div>
+      <table class="table" id="pxRegTable" style="margin-bottom:16px"><thead><tr><th>Nick</th><th>Profile</th><th>Online</th><th></th></tr></thead><tbody></tbody></table>
+      <div class="card" data-pc="addreguser">
+        <b>Add account</b>
+        <div class="grid3">
+          <label>Nick<input id="pxRegNick" placeholder="Nick"></label>
+          <label>Profile<select id="pxRegProfile"></select></label>
+          <label>Password<div class="inrow"><input id="pxRegPass" placeholder="Password"><button class="ghost small" id="pxRegGen" type="button">Generate</button></div></label>
+        </div>
+        <div class="row"><button id="pxRegAdd">Add account</button><span class="muted">Give the user their password.</span></div>
+      </div>
+      <div class="card" data-pc="reguser">
+        <b>Register somebody who is online</b>
+        <div class="grid2">
+          <label>Nick<input id="pxAskNick" placeholder="Nick"></label>
+          <label>Profile<select id="pxAskProfile"></select></label>
+        </div>
+        <div class="row"><button id="pxAskAdd">Register</button><span class="muted">The hub asks them to choose their own password.</span></div>
+      </div>
+      <div class="card" data-pc="delreguser">
+        <b>Remove account</b>
+        <div class="row"><input id="pxDelNick" placeholder="Nick"><button id="pxDel" class="danger">Remove</button></div>
+      </div>
+      <div class="card" data-pc="passwd">
+        <b>My own password</b>
+        <div class="row"><input id="pxMyPass" type="password" placeholder="New password"><button id="pxMyPassSet">Change my password</button></div>
+      </div>
+    </section>
+
+    <!-- PTOKAX: bans -->
+    <section class="page" id="page-pxbans">
+      <header><h1>Bans</h1><p class="muted">Everything banned on the hub, permanent and temporary.</p></header>
+      <div class="card" id="pxBanNew">
+        <b>Add ban</b>
+        <div class="grid2">
+          <label>Ban<select id="pxBanKind"></select></label>
+          <label><span id="pxBanWhatLabel">Nick</span><input id="pxBanWhat"></label>
+          <label>For how long (empty = permanent)<input id="pxBanTime" placeholder="30m, 2h, 7d, 4w, 6M or 1Y"></label>
+          <label>Reason (optional)<input id="pxBanReason"></label>
+        </div>
+        <label class="check" id="pxBanFullL"><input type="checkbox" id="pxBanFull"> Full ban (nobody from that IP can log in)</label>
+        <div class="row"><button id="pxBanAdd" class="danger">Ban</button></div>
+      </div>
+      <div class="row yn-tabs" id="pxBanTabs"></div>
+      <div class="row"><input id="pxBanFilter" placeholder="Filter…"><button id="pxBanRefresh" class="ghost">⟳ Refresh</button><button id="pxBanCheck" class="ghost">Check a ban</button><button id="pxClrTemp" class="ghost danger-text">Clear temporary</button><button id="pxClrPerm" class="ghost danger-text">Clear permanent</button><span class="muted" id="pxBanMsg"></span></div>
+      <table class="table" id="pxBanTable"><thead><tr><th>Banned</th><th>Until</th><th>By</th><th>Reason</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <!-- PTOKAX: scripts -->
+    <section class="page" id="page-pxscripts">
+      <header><h1>Scripts</h1><p class="muted">The hub's Lua scripts.</p></header>
+      <div class="row"><input id="pxScript" placeholder="Script file name, e.g. test.lua" data-pc="startscript"><button id="pxScriptStart" data-pc="startscript">Start script</button><button id="pxScriptsRefresh" class="ghost">⟳ Refresh</button><button id="pxScriptsRestart" class="ghost" data-pc="restartscripts">Restart all scripts</button></div>
+      <table class="table" id="pxScripts"><thead><tr><th>Script</th><th>State</th><th>Memory</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section class="page" id="page-hublists">
+      <header><h1>Hublists</h1><p class="muted">Where the hub announces itself so people can find it. Needs Admin class or higher.</p></header>
+      <div class="card">
+        <b>Hublist registration</b>
+        <div class="muted" id="hlModeState">Loading…</div>
+        <div class="seg" id="hlMode">
+          <button type="button" data-mode="manual">Manual</button>
+          <button type="button" data-mode="auto">Automatic</button>
+        </div>
+        <div class="row hidden" id="hlAutoRow">
+          <label class="inline">Register every <select id="hlPeriod">
+            <option value="3600">1 hour</option><option value="10800">3 hours</option>
+            <option value="21600">6 hours</option><option value="43200">12 hours</option><option value="86400">24 hours</option>
+          </select></label>
+        </div>
+        <div class="row">
+          <button id="hlRegister">⌖ Register now (!hublist)</button>
+          <span class="muted">Sends <code>!hublist</code>: registers the hub on every address below right now. Works in both modes.</span>
+        </div>
+        <pre class="reply hidden" id="hlResult"></pre>
+      </div>
+      <h2>Known hublists</h2>
+      <p class="muted">Registration addresses built into the app (checked live on port 2501, Nov 2026). Click Add to put one on your hub's list.</p>
+      <table class="table" id="hlKnown"><tbody></tbody></table>
+      <div class="row"><button class="ghost" id="hlCheck">⟳ Check which are live</button><span class="muted" id="hlCheckMsg"></span></div>
+      <h2>Your hub's hublist addresses</h2>
+      <table class="table" id="hlTable"><tbody></tbody></table>
+      <div class="row"><input id="hlNew" placeholder="Add address, e.g. hublist.example.org"><button id="hlAdd">+ Add</button></div>
+      <h2>Options</h2>
+      <div class="card">
+        <div class="grid2">
+          <label>Hublist port (used for every address)<input id="hlPort" type="number" min="1" max="65535"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="hlMinShare"> Send the hub's minimum share</label>
+        <label class="check"><input type="checkbox" id="hlListHost"> Send the hub's own address (hub_host) to the hublist</label>
+        <div class="row"><button id="hlSave">Save options</button><button class="ghost" id="hlReload">⟳ Refresh</button><span class="muted" id="hlMsg"></span></div>
+      </div>
+    </section>
+
+    <!-- AI BOT -->
+    <section class="page" id="page-bot">
+      <header><h1>AI bot</h1><p class="muted">Control the hub's AI bot and its quiz. Only Master class can change it; other operators see its status.</p></header>
+      <div class="card">
+        <div class="row">
+          <label class="inline">Bot's nick on the hub <input id="botNick" placeholder="e.g. Hub" style="width:200px"></label>
+          <button id="botLoad">⟳ Load bot</button>
+          <button id="botRestart" class="ghost vh-only" title="Reloads the bot's Lua script on the hub (!luareload)">↻ Restart bot</button>
+          <button id="botRefreshDocs" class="ghost hidden" title="PMs the bot #hubdroid refresh: it downloads the app guide from GitHub again">⟳ Refresh docs</button>
+          <span class="muted" id="botConn"></span>
+        </div>
+        <pre class="reply hidden" id="botRefreshOut"></pre>
+      </div>
+
+      <div class="bot-tabs" id="botTabs">
+        <button data-bt="overview" class="on">Overview</button>
+        <button data-bt="settings" class="master">Settings</button>
+        <button data-bt="messages" class="master">Personality &amp; messages</button>
+        <button data-bt="hubinfo" class="master">Additional bot info</button>
+        <button data-bt="quiz" class="master">Quiz</button>
+        <button data-bt="log" class="master" id="botLogJump">Chat log</button>
+        <button data-bt="test" class="master">Test &amp; API key</button>
+      </div>
+
+      <div class="bot-tab on" id="bt-overview">
+        <div class="stats bot-stats">
+          <div class="stat"><small>Bot</small><strong id="bsRunning">–</strong></div>
+          <div class="stat"><small>Last GitHub docs update</small><strong id="bsDocs" class="sm">–</strong></div>
+          <div class="stat"><small>Spend today</small><strong id="bsDay">–</strong><em id="bsDayCap"></em></div>
+          <div class="stat"><small>Spend this month</small><strong id="bsMonth">–</strong><em id="bsMonthCap"></em></div>
+          <div class="stat"><small>API key</small><strong id="bsKey" class="sm">–</strong></div>
+        </div>
+        <div class="notice hidden" id="bsPaused"></div>
+        <div class="bot-switch-view" id="bsSwitches"></div>
+        <p class="notice hidden" id="botReadonly">Only Master class can change the bot. You can see its status.</p>
+        <div class="bot-master hidden">
+          <h2>Switches</h2>
+          <div class="card" id="botSwitches"></div>
+        </div>
+      </div>
+
+      <div class="bot-tab" id="bt-settings">
+        <div class="card" id="botFields"></div>
+        <div id="botOtherWrap" class="hidden">
+          <h2>Other settings</h2>
+          <p class="muted">Settings the bot has that the app doesn't know by name. They can still be edited.</p>
+          <div class="card" id="botOther"></div>
+        </div>
+      </div>
+
+      <div class="bot-tab" id="bt-messages">
+        <div class="card" id="botTexts"></div>
+      </div>
+
+      <div class="bot-tab" id="bt-hubinfo">
+        <div class="card hubinfo-card">
+          <p class="muted">The bot answers questions about the hub only from this text (and its rules). If it isn't in here, the bot says it doesn't know. Changes work from the bot's next answer. Lines starting with <code>#</code> are notes only you see.</p>
+          <textarea id="hubInfoText" rows="22" spellcheck="false" placeholder="Click Load to read the additional bot info from the bot."></textarea>
+          <div class="row">
+            <button id="hubInfoLoad" class="ghost">⟳ Load</button>
+            <button id="hubInfoSave">Save additional bot info</button>
+            <span id="hubInfoCount" class="muted">0 / 20,000</span>
+            <span id="hubInfoMsg" class="muted"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="bot-tab" id="bt-quiz">
+        <div class="card">
+          <div class="row">
+            <button id="quizStart">▶ Start quiz now</button>
+            <button id="quizStop" class="ghost">■ Stop quiz</button>
+            <span class="muted" id="quizMsg"></span>
+          </div>
+          <div class="quiz-status" id="quizStatus">–</div>
+        </div>
+        <h2>Quiz settings</h2>
+        <div class="card" id="quizSwitches"></div>
+        <div class="card" id="quizFields"></div>
+        <h2>Scoreboard</h2>
+        <div class="row">
+          <button class="ghost" id="quizScoresLoad">⟳ Refresh scoreboard</button>
+          <button class="danger" id="quizReset">Reset scoreboard</button>
+          <span class="muted" id="quizScoresMsg"></span>
+        </div>
+        <table class="table" id="quizScores"><thead><tr><th>#</th><th>Player</th><th>Points</th><th>Games</th><th>Wins</th><th>Beat the Chaser</th></tr></thead><tbody></tbody></table>
+      </div>
+
+      <div class="bot-tab" id="bt-log">
+        <div class="row"><button class="ghost" id="botLogLoad">⟳ Refresh log</button><span class="muted" id="botLogMsg"></span></div>
+        <table class="table" id="botLog"><thead><tr><th>Time</th><th>User</th><th>Question</th><th>Bot's answer</th></tr></thead><tbody></tbody></table>
+      </div>
+
+      <div class="bot-tab" id="bt-test">
+        <h2>Test chat</h2>
+        <div class="card">
+          <p class="muted">Try the bot's answers. Only you see them; nothing is posted to the hub.</p>
+          <div class="row"><input id="botTestIn" placeholder="Ask the bot something…"><button id="botTestSend">Ask</button></div>
+          <pre class="reply hidden" id="botTestOut"></pre>
+        </div>
+        <h2>API key</h2>
+        <div class="card">
+          <div class="muted" id="botKeyState"></div>
+          <div class="row">
+            <input id="botKey" type="password" placeholder="Paste the new API key" autocomplete="off">
+            <button id="botKeySave">Replace key</button>
+          </div>
+          <p class="muted" id="botKeyNote">The key is sent only over an encrypted (TLS) connection, stored on the hub where only the bot can read it, and never shown again.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="page" id="page-settings">
+      <header><h1>Hub settings</h1><p class="muted">Live values from the hub (needs Admin class or higher). Changes apply immediately.</p></header>
+      <div class="row"><input id="cfgFilter" placeholder="Search settings…"><button id="cfgRefresh" class="ghost">⟳ Refresh</button></div>
+      <h2>Common</h2>
+      <table class="table" id="cfgCommon"><tbody></tbody></table>
+      <h2>All settings</h2>
+      <table class="table" id="cfgAll"><tbody></tbody></table>
+    </section>
+
+    <!-- CHAT -->
+    <section class="page" id="page-chat">
+      <header><h1>Chat &amp; console</h1><p class="muted">Main chat, private messages and raw hub commands.</p></header>
+      <div class="chatlog" id="chatLog"></div>
+      <div class="row chatbar">
+        <select id="chatMode"><option value="chat">Main chat</option><option value="cmd">Hub command</option><option value="pm">PM to…</option></select>
+        <input id="chatTo" placeholder="Nick" class="hidden" style="max-width:160px">
+        <input id="chatInput" placeholder="Type a message…">
+        <button id="chatSend">Send</button>
+      </div>
+    </section>
+
+    <!-- CONNECT -->
+    <section class="page" id="page-connect">
+      <header><h1>Connection</h1><p class="muted">Log in to your hub with an operator account (Admin or Master recommended).</p></header>
+      <div class="card narrow">
+        <label>Saved hubs<select id="profSelect"><option value="">— new hub —</option></select></label>
+        <div class="grid2">
+          <label>Hub address<input id="pHost" placeholder="myhub.example.com (type is detected)"></label>
+          <label>Port<input id="pPort" value="411"></label>
+          <label>Operator nick<input id="pNick"></label>
+          <label>Password<input id="pPass" type="password"></label>
+        </div>
+        <details>
+          <summary>Advanced</summary>
+          <div class="grid2">
+            <label>Text encoding<select id="pEnc"><option value="utf8">UTF-8</option><option value="windows-1252">Windows-1252 (Western)</option><option value="windows-1251">Windows-1251 (Cyrillic)</option><option value="iso-8859-2">ISO-8859-2 (Central EU)</option></select></label>
+            <label>Command prefix<input id="pPrefix" value="!"></label>
+            <label>Hub bot nick (blank = detect)<input id="pSec" placeholder="VerliHub"></label>
+            <label class="check"><input type="checkbox" id="pTls"> Encrypted only (nmdcs / adcs)</label>
+          </div>
+        </details>
+        <label class="check"><input type="checkbox" id="pSavePass" checked> Remember password (encrypted with your Windows account)</label>
+        <div class="row">
+          <button id="btnConnect">Connect</button>
+          <button id="btnDisconnect" class="ghost">Disconnect</button>
+          <button id="btnDelProfile" class="ghost danger-text">Delete saved hub</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal hidden" id="modal"><div class="modal-box">
+    <h3 id="mTitle"></h3><p id="mText" class="muted"></p>
+    <div id="mFields"></div>
+    <div class="row end"><button class="ghost" id="mCancel">Cancel</button><button id="mOk">OK</button></div>
+  </div></div>
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="app.js"></script>
+  <script src="uhub.js"></script>
+  <script src="ynhub.js"></script>
+  <script src="ptokax.js"></script>
+</body>
+</html>
