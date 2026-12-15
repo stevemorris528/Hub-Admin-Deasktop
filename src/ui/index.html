@@ -17,6 +17,7 @@
       <a data-page="users"><i>☺</i>Users <b id="navUserCount"></b></a>
       <a data-page="reg" class="vh-only"><i>☷</i>Registered users</a>
       <a data-page="uhreg" class="uh-only"><i>☷</i>Registered users</a>
+      <a data-page="uhconf" class="uh-only"><i>⚙</i>Hub settings</a>
       <a data-page="ynreg" class="yn-only" data-yc="showreg addreg usershowreg"><i>☷</i>Accounts</a>
       <a data-page="ynbans" class="yn-only" data-yc="shownickbans showipbans showdnsbans showclientbans showtemp"><i>⊘</i>Bans</a>
       <a data-page="yntext" class="yn-only" data-yc="listtextcommand"><i>✎</i>Text commands</a>
@@ -24,7 +25,22 @@
       <a data-page="pxreg" class="px-only" data-pc="addreguser reguser delreguser"><i>☷</i>Accounts</a>
       <a data-page="pxbans" class="px-only" data-pc="getbans getpermbans gettempbans getrangebans getrangepermbans getrangetempbans"><i>⊘</i>Bans</a>
       <a data-page="pxscripts" class="px-only" data-pc="getscripts"><i>❐</i>Scripts</a>
+      <a data-page="pxset" class="px-only"><i>⚙</i>Hub settings</a>
+      <a data-page="pxredir" class="px-only"><i>↪</i>Redirects</a>
+      <a data-page="pxhl" class="px-only"><i>⌖</i>Hublists</a>
+      <a data-page="pxmotd" class="px-only"><i>✎</i>MOTD</a>
+      <a data-page="pxprof" class="px-only"><i>☷</i>Profiles</a>
       <a data-page="hublists" class="vh-only"><i>⌖</i>Hublists</a>
+      <a data-page="vhscripts" class="vh-only"><i>❐</i>Scripts</a>
+      <a data-page="vhscriptcfg" class="vh-only"><i>⚙</i>Script settings</a>
+      <a data-page="vhredir" class="vh-only"><i>↪</i>Redirects</a>
+      <a data-page="vhbans" class="vh-only"><i>⊘</i>Bans</a>
+      <a data-page="vhrights" class="vh-only"><i>✋</i>User rights</a>
+      <a data-page="vhwho" class="vh-only"><i>⌕</i>Find users</a>
+      <a data-page="vhconn" class="vh-only"><i>⇆</i>Connection types</a>
+      <a data-page="vhclients" class="vh-only"><i>▣</i>Client rules</a>
+      <a data-page="vhplugins" class="vh-only"><i>⧉</i>Plugins</a>
+      <a data-page="vhtools" class="vh-only"><i>🛠</i>Hub tools</a>
       <a data-page="bot"><i>✦</i>AI bot</a>
       <a data-page="settings" class="vh-only"><i>⚙</i>Hub settings</a>
       <a data-page="chat"><i>☰</i>Chat &amp; console</a>
@@ -312,6 +328,252 @@
       <table class="table" id="pxScripts"><thead><tr><th>Script</th><th>State</th><th>Memory</th><th></th></tr></thead><tbody></tbody></table>
     </section>
 
+    <!-- UHUB: settings file -->
+    <section class="page" id="page-uhconf">
+      <header><h1>Hub settings</h1><p class="muted">uHub keeps its settings only in its uhub.conf file, so this page works when the hub runs on this PC. Saving changes the file, then the hub reloads it (Reload needs an admin account). Port and listen address only change when uHub is restarted.</p></header>
+      <div class="row"><input id="ucFile" readonly placeholder="No uhub.conf picked yet"><button id="ucPick">Pick uhub.conf…</button><button class="ghost" id="ucRefresh">⟳ Refresh</button></div>
+      <div class="row"><input id="ucFilter" placeholder="Search settings…"><label class="check"><input type="checkbox" id="ucOnlySet"> Only ones set in the file</label><span class="muted" id="ucMsg"></span></div>
+      <div class="row"><button id="ucSave" disabled>Save changes and reload hub</button><button class="ghost" id="ucSaveOnly" disabled>Save without reload</button><span class="muted" id="ucDirty"></span></div>
+      <div id="ucList"></div>
+      <h2>Plugins</h2>
+      <div id="ucPlugins"></div>
+      <h2>Other files the settings name</h2>
+      <div id="ucFiles"></div>
+    </section>
+
+    <!-- PTOKAX: settings -->
+    <section class="page" id="page-pxset">
+      <header><h1>Hub settings</h1><p class="muted">Through the Hub Admin script (hubadmin.lua) on the hub. Only the hub's top profile may use this page.</p></header>
+      <div class="row"><input id="pxSetFilter" placeholder="Search settings…"><button class="ghost" id="pxSetRefresh">⟳ Refresh</button><span class="muted" id="pxSetMsg"></span></div>
+      <div id="pxSet"></div>
+    </section>
+
+    <!-- PTOKAX: redirects -->
+    <section class="page" id="page-pxredir">
+      <header><h1>Redirects</h1><p class="muted">Through the Hub Admin script (hubadmin.lua) on the hub. Only the hub's top profile may use this page.</p><p class="muted">Where the hub sends people it turns away. When a reason has no address of its own, PtokaX uses the main redirect address.</p></header>
+      <div class="row"><button class="ghost" id="pxRdRefresh">⟳ Refresh</button></div>
+      <table class="table" id="pxRd"><thead><tr><th>When</th><th>Redirect</th><th>Send them to</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <!-- PTOKAX: hublists -->
+    <section class="page" id="page-pxhl">
+      <header><h1>Hublists</h1><p class="muted">Through the Hub Admin script (hubadmin.lua) on the hub. Only the hub's top profile may use this page.</p></header>
+      <div class="card"><label class="check"><input type="checkbox" id="pxHlAuto"> Register on the hublists below automatically</label></div>
+      <h2>Your hub's hublist addresses</h2>
+      <table class="table" id="pxHl"><tbody></tbody></table>
+      <div class="row"><input id="pxHlNew" placeholder="Add address, e.g. hublist.example.org"><button id="pxHlAdd">+ Add</button><button class="ghost" id="pxHlRefresh">⟳ Refresh</button></div>
+    </section>
+
+    <!-- PTOKAX: MOTD -->
+    <section class="page" id="page-pxmotd">
+      <header><h1>MOTD</h1><p class="muted">Through the Hub Admin script (hubadmin.lua) on the hub. Only the hub's top profile may use this page.</p><p class="muted">The message of the day every user gets when they log in.</p></header>
+      <div class="card">
+        <label class="check"><input type="checkbox" id="pxMotdOff"> Turn the MOTD off</label>
+        <label class="check"><input type="checkbox" id="pxMotdPm"> Send it as a private message</label>
+        <label>Text<textarea id="pxMotd" rows="12"></textarea></label>
+        <div class="row"><button id="pxMotdSave">Save MOTD</button><button class="ghost" id="pxMotdRefresh">⟳ Refresh</button><span class="muted" id="pxMotdMsg"></span></div>
+      </div>
+    </section>
+
+    <!-- PTOKAX: profiles -->
+    <section class="page" id="page-pxprof">
+      <header><h1>Profiles</h1><p class="muted">Through the Hub Admin script (hubadmin.lua) on the hub. Only the hub's top profile may use this page.</p><p class="muted">Profiles higher in the list rank higher. A profile that accounts still use can't be deleted.</p></header>
+      <div class="row"><input id="pxProfNew" placeholder="New profile name"><button id="pxProfAdd">+ Add profile</button><button class="ghost" id="pxProfRefresh">⟳ Refresh</button></div>
+      <table class="table" id="pxProfs"><thead><tr><th>#</th><th>Profile</th><th></th></tr></thead><tbody></tbody></table>
+      <h2 id="pxPermTitle">Permissions</h2>
+      <div class="row"><select id="pxPermProfile" style="max-width:260px"></select><input id="pxPermFilter" placeholder="Search permissions…"></div>
+      <div id="pxPerms" class="card"></div>
+    </section>
+
+    <!-- VERLIHUB: scripts -->
+    <section class="page" id="page-vhscripts">
+      <header><h1>Scripts</h1><p class="muted">The hub's Lua scripts: every .lua file in its scripts folder, and the ones running now. Needs Admin class or higher.</p></header>
+      <div class="row"><input id="vxScript" placeholder="Script file name or full path, e.g. myscript.lua"><button id="vxScriptStart">Start script</button><button id="vxScriptsRefresh" class="ghost">⟳ Refresh</button><span class="muted" id="vxScriptsMsg"></span></div>
+      <table class="table" id="vxScripts"><thead><tr><th>Script</th><th>State</th><th>Memory</th><th></th></tr></thead><tbody></tbody></table>
+      <h2>Lua plugin</h2>
+      <div class="card">
+        <div class="row"><button class="ghost" id="vmLuaInfo">Lua plugin info</button><button class="ghost" id="vmLuaVersion">Lua version</button></div>
+        <div class="grid2">
+          <label>Log level (how much the Lua plugin writes to the hub log)<div class="inrow"><input id="vmLuaLog" type="number" min="0" placeholder="e.g. 0"><button class="small" id="vmLuaLogSet">Set</button></div></label>
+          <label>Error class (lowest class that sees script errors)<div class="inrow"><select id="vmLuaErr"></select><button class="small" id="vmLuaErrSet">Set</button></div></label>
+        </div>
+        <pre class="reply hidden" id="vmLuaReply"></pre>
+      </div>
+    </section>
+
+    <!-- VERLIHUB: script settings -->
+    <section class="page" id="page-vhscriptcfg">
+      <header><h1>Script settings</h1><p class="muted">Settings that the hub's scripts and plugins keep on the hub. Changes are saved at once. Some scripts only read them when they start, so restart the script on the Scripts page if nothing changes. Needs Admin class or higher.</p></header>
+      <div class="row"><input id="vxCfgFilter" placeholder="Search settings…"><button id="vxCfgRefresh" class="ghost">⟳ Refresh</button><span class="muted" id="vxCfgMsg"></span></div>
+      <div id="vxCfg"></div>
+    </section>
+
+
+    <!-- VERLIHUB: bans -->
+    <section class="page" id="page-vhbans">
+      <header><h1>Bans</h1><p class="muted">Every ban on the hub. Needs Operator class or higher.</p></header>
+      <div class="card">
+        <b>Add a ban</b>
+        <div class="grid3">
+          <label>Ban by<select id="vmBanType">
+            <option value="nickip">Online user (nick + IP)</option><option value="nick">Nick</option><option value="ip">IP address</option>
+            <option value="range">IP range</option><option value="prefix">Nick prefix</option><option value="share">Exact share size (bytes)</option>
+            <option value="host1">Host level 1</option><option value="host2">Host level 2</option><option value="host3">Host level 3</option><option value="hostr1">Reverse host</option>
+          </select></label>
+          <label>Who<input id="vmBanWho" placeholder="Nick"></label>
+          <label>How long<div class="inrow"><input id="vmBanLen" type="number" min="1" placeholder="empty = permanent"><select id="vmBanUnit"><option value="m">minutes</option><option value="h">hours</option><option value="d" selected>days</option><option value="w">weeks</option><option value="M">months</option><option value="y">years</option></select></div></label>
+        </div>
+        <label>Reason<input id="vmBanReason" placeholder="Shown to the user"></label>
+        <div class="row"><button class="danger" id="vmBanAdd">Add ban</button><span class="muted" id="vmBanHint"></span></div>
+      </div>
+      <div class="row"><input id="vmBanFilter" placeholder="Filter…"><label class="inline">Show the newest <select id="vmBanCount"><option>100</option><option>500</option><option>2000</option></select></label><button class="ghost" id="vmBanRefresh">⟳ Refresh</button><span class="muted" id="vmBanMsg"></span></div>
+      <table class="table" id="vmBans"><thead><tr><th>Banned</th><th>Type</th><th>By</th><th>Time</th><th>Last hit</th><th></th></tr></thead><tbody></tbody></table>
+      <h2>Temporary bans</h2>
+      <p class="muted">Short bans the hub gives on its own (kicks, floods, reconnecting too fast). The hub can't list them, but you can look one up or remove it.</p>
+      <div class="row"><input id="vmTbWho" placeholder="Nick or IP address"><button class="ghost" id="vmTbInfo">Look up</button><button class="danger" id="vmTbDel">Remove</button></div>
+      <h2>Clear lists</h2>
+      <div class="row wrap">
+        <button class="ghost" data-clean="banlist">Clear all bans</button><button class="ghost" data-clean="tempbans">Clear temporary bans</button>
+        <button class="ghost" data-clean="unbanlist">Clear unban history</button><button class="ghost" data-clean="kicklist">Clear kick history</button>
+        <button class="ghost" data-clean="temprights">Clear temporary rights</button><button class="danger" data-clean="allban">Clear everything</button>
+      </div>
+      <pre class="reply hidden" id="vmBanReply"></pre>
+    </section>
+
+    <!-- VERLIHUB: user rights -->
+    <section class="page" id="page-vhrights">
+      <header><h1>User rights</h1><p class="muted">Take a right away from a user, or give one, for a while. Needs Operator class or higher; giving rights needs more.</p></header>
+      <div class="card">
+        <div class="grid3">
+          <label>Nick<input id="vmRtNick" placeholder="Nick"></label>
+          <label>Right<select id="vmRtWhat"></select></label>
+          <label>For how long<div class="inrow"><input id="vmRtLen" type="number" min="1" placeholder="empty = 7 days"><select id="vmRtUnit"><option value="m">minutes</option><option value="h">hours</option><option value="d" selected>days</option><option value="w">weeks</option><option value="M">months</option><option value="y">years</option></select></div></label>
+        </div>
+        <div class="row"><button id="vmRtDo">Apply</button><button class="ghost" id="vmRtUndo">Undo it</button><span class="muted">Undo gives the right back (or takes the given right away) at once.</span></div>
+        <pre class="reply hidden" id="vmRtReply"></pre>
+      </div>
+    </section>
+
+    <!-- VERLIHUB: find users -->
+    <section class="page" id="page-vhwho">
+      <header><h1>Find users</h1><p class="muted">Find online users by address, country, client and more. Needs Operator class or higher.</p></header>
+      <div class="row">
+        <select id="vmWhoType" style="max-width:260px">
+          <option value="ip">IP address</option><option value="range">IP range (1.2.3.0/24 or 1.2.3.0-1.2.3.255)</option><option value="cc">Country code (e.g. GB)</option>
+          <option value="city">City</option><option value="hubport">Hub port they used</option><option value="huburl">Hub address they used</option>
+          <option value="tls">Encryption (TLS version, e.g. 1.3)</option><option value="supports">Supports flag</option><option value="nmdc">NMDC version</option><option value="myinfo">Text in their info</option>
+        </select>
+        <input id="vmWhoVal" placeholder="Value"><button id="vmWhoGo">Find</button>
+      </div>
+      <pre class="reply hidden" id="vmWhoReply"></pre>
+    </section>
+
+    <!-- VERLIHUB: connection types -->
+    <section class="page" id="page-vhconn">
+      <header><h1>Connection types</h1><p class="muted">Slot and upload rules for each connection type (the speed in a user's info, e.g. DSL). The type named <b>default</b> is used for every type not in the list. Upload limits only apply when the client tag has a limit. Needs Admin class or higher.</p></header>
+      <div class="card">
+        <b id="vmCtTitle">Add a connection type</b>
+        <div class="grid3">
+          <label>Type<input id="vmCtName" placeholder="e.g. DSL or default"></label>
+          <label>Fewest open slots (0 = no limit)<input id="vmCtMin" type="number" min="0" value="0"></label>
+          <label>Most open slots (0 = no limit)<input id="vmCtMax" type="number" min="0" value="0"></label>
+          <label>Lowest upload limit (-1 = no limit)<input id="vmCtLim" type="number" step="any" value="-1"></label>
+          <label>Lowest upload per slot (-1 = no limit)<input id="vmCtLs" type="number" step="any" value="-1"></label>
+          <label>Description<input id="vmCtDesc" placeholder="Optional"></label>
+        </div>
+        <div class="row"><button id="vmCtSave">Add</button><button class="ghost hidden" id="vmCtCancel">Cancel</button></div>
+      </div>
+      <div class="row"><button class="ghost" id="vmCtRefresh">⟳ Refresh</button></div>
+      <table class="table" id="vmCts"><thead><tr><th>Type</th><th>Slots</th><th>Upload limit</th><th>Upload per slot</th><th>Description</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <!-- VERLIHUB: client rules -->
+    <section class="page" id="page-vhclients">
+      <header><h1>Client rules</h1><p class="muted">Which DC clients and versions may use the hub. Needs Admin class or higher.</p></header>
+      <div class="card">
+        <b id="vmClTitle">Add a client rule</b>
+        <div class="grid3">
+          <label>Client name<input id="vmClName" placeholder="e.g. DC++"></label>
+          <label>Client ID in its tag (in &lt;++ V:0.871…&gt; it is ++)<input id="vmClTag" placeholder="e.g. ++"></label>
+          <label>Ban every version<select id="vmClBan"><option value="0">No</option><option value="1">Yes</option></select></label>
+          <label>Lowest version allowed (-1 = any)<input id="vmClMin" type="number" step="any" value="-1"></label>
+          <label>Highest version allowed (-1 = any)<input id="vmClMax" type="number" step="any" value="-1"></label>
+          <label>Lowest version to search and download (-1 = any)<input id="vmClUse" type="number" step="any" value="-1"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="vmClOn" checked> Rule turned on</label>
+        <div class="row"><button id="vmClSave">Add</button><button class="ghost hidden" id="vmClCancel">Cancel</button></div>
+      </div>
+      <div class="row"><button class="ghost" id="vmClRefresh">⟳ Refresh</button></div>
+      <table class="table" id="vmCls"><thead><tr><th>Client</th><th>ID</th><th>Versions</th><th>Search / download from</th><th>Banned</th><th>State</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <!-- VERLIHUB: plugins -->
+    <section class="page" id="page-vhplugins">
+      <header><h1>Plugins</h1><p class="muted">The hub's plugins (Plugman). Listing needs Operator class; changing them needs the hub's plugin class (Admin by default).</p></header>
+      <div class="card">
+        <b id="vmPlTitle">Add a plugin</b>
+        <div class="grid3">
+          <label>Short name<input id="vmPlName" placeholder="e.g. isp"></label>
+          <label>File on the hub's PC<input id="vmPlPath" placeholder="/usr/local/lib/libisp_pi.so"></label>
+          <label>Description<input id="vmPlDesc" placeholder="Optional"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="vmPlAuto" checked> Load when the hub starts</label>
+        <div class="row"><button id="vmPlSave">Add</button><button class="ghost hidden" id="vmPlCancel">Cancel</button></div>
+      </div>
+      <div class="row"><button class="ghost" id="vmPlRefresh">⟳ Refresh</button><button class="ghost" id="vmPlCalls">Show plugin callbacks</button></div>
+      <table class="table" id="vmPls"><thead><tr><th>Plugin</th><th>State</th><th>Start</th><th>File</th><th></th></tr></thead><tbody></tbody></table>
+      <pre class="reply hidden" id="vmPlReply"></pre>
+    </section>
+
+    <!-- VERLIHUB: hub tools -->
+    <section class="page" id="page-vhtools">
+      <header><h1>Hub tools</h1><p class="muted">More information screens and hub controls.</p></header>
+      <h2>Information</h2>
+      <div class="row wrap" id="vmInfoBtns">
+        <button class="ghost" data-info="hubinfo">Hub</button><button class="ghost" data-info="serverinfo">Server</button><button class="ghost" data-info="sysinfo">System</button>
+        <button class="ghost" data-info="portinfo">Ports</button><button class="ghost" data-info="urlinfo">Hub addresses</button><button class="ghost" data-info="protoinfo">Protocol</button>
+        <button class="ghost" data-info="bufferinfo">Buffers</button><button class="ghost" data-info="mmdbinfo">GeoIP database</button><button class="ghost" data-info="procinfo">Process</button>
+        <button class="ghost" data-info="zlibinfo">Compression</button>
+      </div>
+      <h2>Controls</h2>
+      <div class="row wrap">
+        <button class="ghost" id="vmUserLimit">Change user limit for a while</button>
+        <button class="ghost" id="vmHideMe">Hide my kicks</button>
+        <button class="ghost" id="vmCcBc">Message by country</button>
+        <button class="ghost" id="vmUpdate">Check for hub updates</button>
+        <button class="ghost" id="vmGeoip">Update GeoIP database</button>
+        <button class="danger" id="vmQuit">Stop the hub</button>
+      </div>
+      <pre class="reply hidden" id="vmToolsReply"></pre>
+    </section>
+
+    <!-- VERLIHUB: redirects -->
+    <section class="page" id="page-vhredir">
+      <header><h1>Redirects</h1><p class="muted">Where the hub sends people it turns away. If several redirects fit, the hub picks one of them at random. Needs Cheef class or higher.</p></header>
+      <div class="card" id="vxTlsCard">
+        <b>Users without encryption</b>
+        <div class="row"><input id="vxTlsRedir" placeholder="Address, e.g. nmdcs://hub.example.com:411 (empty = don't redirect)"><button id="vxTlsSet">Set</button></div>
+        <span class="muted">Hub setting not_tls_redirect: where users who connect without encryption are sent. Needs Admin class or higher.</span>
+      </div>
+      <div class="card">
+        <b id="vxRdTitle">Add redirect</b>
+        <div class="grid3">
+          <label>Send them to<input id="vxRdAddr" placeholder="e.g. dchub://other.hub.com:411"></label>
+          <label>Connection<select id="vxRdSecure"><option value="2">Any</option><option value="1">Encrypted only</option><option value="0">Not encrypted only</option></select></label>
+          <label>Minimum share (GB, 0 = any)<input id="vxRdShare" type="number" min="0" value="0"></label>
+          <label>From hour (0–23)<input id="vxRdStart" type="number" min="0" max="23" value="0"></label>
+          <label>To hour (0–23, same as from = all day)<input id="vxRdStop" type="number" min="0" max="23" value="0"></label>
+          <label>Countries (e.g. :US:GB:, empty = all)<input id="vxRdCountry" placeholder=":US:GB:"></label>
+        </div>
+        <b class="muted">Redirect people who are turned away because of (none ticked = any reason):</b>
+        <div class="row" id="vxRdFlags" style="flex-wrap:wrap"></div>
+        <label class="check"><input type="checkbox" id="vxRdOn" checked> Turned on</label>
+        <div class="row"><button id="vxRdSave">Add redirect</button><button id="vxRdCancel" class="ghost hidden">Cancel</button></div>
+      </div>
+      <div class="row"><button id="vxRdRefresh" class="ghost">⟳ Refresh</button><span class="muted" id="vxRdMsg"></span></div>
+      <table class="table" id="vxRedirs"><thead><tr><th>Send them to</th><th>When</th><th>Hours</th><th>Countries</th><th>Connection</th><th>Min share</th><th>Used</th><th>State</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
     <section class="page" id="page-hublists">
       <header><h1>Hublists</h1><p class="muted">Where the hub announces itself so people can find it. Needs Admin class or higher.</p></header>
       <div class="card">
@@ -333,13 +595,9 @@
         </div>
         <pre class="reply hidden" id="hlResult"></pre>
       </div>
-      <h2>Known hublists</h2>
-      <p class="muted">Registration addresses built into the app (checked live on port 2501, Nov 2026). Click Add to put one on your hub's list.</p>
-      <table class="table" id="hlKnown"><tbody></tbody></table>
-      <div class="row"><button class="ghost" id="hlCheck">⟳ Check which are live</button><span class="muted" id="hlCheckMsg"></span></div>
       <h2>Your hub's hublist addresses</h2>
       <table class="table" id="hlTable"><tbody></tbody></table>
-      <div class="row"><input id="hlNew" placeholder="Add address, e.g. hublist.example.org"><button id="hlAdd">+ Add</button></div>
+      <div class="row"><input id="hlNew" placeholder="Add address, e.g. hublist.example.org"><button id="hlAdd">+ Add</button><button class="ghost" id="hlCheck">⟳ Check which are live</button><span class="muted" id="hlCheckMsg"></span></div>
       <h2>Options</h2>
       <div class="card">
         <div class="grid2">
@@ -524,7 +782,12 @@
 
   <script src="app.js"></script>
   <script src="uhub.js"></script>
+  <script src="uhconf.js"></script>
   <script src="ynhub.js"></script>
   <script src="ptokax.js"></script>
+  <script src="vhextra.js"></script>
+  <script src="vhmore.js"></script>
+  <script src="pxdocs.js"></script>
+  <script src="pxmore.js"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@ body { margin: 0; padding-top: 38px; display: flex; height: 100vh; background: v
 .sidebar { width: 220px; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
 .brand { padding: 20px 18px; font-size: 18px; font-weight: 700; }
 .brand span { color: var(--accent); }
-nav { flex: 1; }
+nav { flex: 1; min-height: 0; overflow-y: auto; }
 nav a { display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: var(--muted); cursor: pointer; user-select: none; }
 nav a i { font-style: normal; width: 18px; text-align: center; }
 nav a b { margin-left: auto; font-weight: 600; font-size: 12px; color: var(--muted); }

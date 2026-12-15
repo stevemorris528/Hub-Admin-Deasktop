@@ -125,4 +125,17 @@ function greeting(text) {
   return m && { version: m[1], started: Date.now() - ((Number(m[2]) * 24 + Number(m[3])) * 60 + Number(m[4])) * 60000 };
 }
 
-module.exports = { command, act, accounts, editAccount, allowed, greeting, byOther, COMMANDS };
+// Settings, MOTD, profiles and script order, through hubadmin.lua (commands starting !ha). Returns the answer text.
+async function admin(c, line) {
+  if (!/^!ha[a-z]+( |$)/.test(line) || /[\r\n]/.test(line)) throw new Error('That cannot be used. Nothing was changed.');
+  await ready(c);
+  let r;
+  try { r = await c.pmRequest(c.hubSecurity || 'PtokaX', line, { match: /^Hub (?:settings:|MOTD:|profiles:|admin(?: error)?: )/, timeout: 8000 }); } catch (e) {
+    if (/did not answer/.test(e.message)) throw new Error('The hub did not answer. Put the newest hubadmin.lua in the PtokaX scripts folder and start (or restart) it on the Scripts page.');
+    throw e;
+  }
+  if (/^Hub admin error: /.test(r.text)) throw new Error(r.text.replace(/^Hub admin error: /, '').trim());
+  return r.text;
+}
+
+module.exports = { command, act, accounts, editAccount, admin, allowed, greeting, byOther, COMMANDS };

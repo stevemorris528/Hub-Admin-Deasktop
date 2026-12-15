@@ -342,11 +342,16 @@ async function pxLoadScripts() {
   try {
     const r = await hub.command('getscripts'); const no = pxErr(r); if (no) throw new Error(no);
     const rows = [...r.matchAll(/^\s*\[ ?(\d+) ?\] (.+?)(?: \(([^)]*)\))?\s*$/gm)];
-    tb.innerHTML = rows.map(([, on, name, mem]) => [on !== '0', name, mem]).map(([on, name, mem]) => `<tr data-name="${esc(name)}"><td><b>${esc(name)}</b></td><td>${on ? '<span class="on-badge">● running</span>' : '<span class="muted">stopped</span>'}</td><td class="muted">${esc(mem || '')}</td><td class="actions-cell">${!on && pxCan('startscript') ? '<button class="ghost small" data-s="startscript">Start</button>' : ''}${on && pxCan('restartscript') ? '<button class="ghost small" data-s="restartscript">Restart</button>' : ''}${on && pxCan('stopscript') ? '<button class="small danger" data-s="stopscript">Stop</button>' : ''}</td></tr>`).join('') || pxNone(4, 'No scripts on the hub.');
+    tb.innerHTML = rows.map(([, on, name, mem]) => [on !== '0', name, mem]).map(([on, name, mem]) => `<tr data-name="${esc(name)}"><td><b>${esc(name)}</b></td><td>${on ? '<span class="on-badge">● running</span>' : '<span class="muted">stopped</span>'}</td><td class="muted">${esc(mem || '')}</td><td class="actions-cell">${!on && pxCan('startscript') ? '<button class="ghost small" data-s="startscript">Start</button>' : ''}${on && pxCan('restartscript') ? '<button class="ghost small" data-s="restartscript">Restart</button>' : ''}${on && pxCan('stopscript') ? '<button class="small danger" data-s="stopscript">Stop</button>' : ''}<button class="ghost small" data-o="up" title="Run earlier">↑</button><button class="ghost small" data-o="down" title="Run later">↓</button></td></tr>`).join('') || pxNone(4, 'No scripts on the hub.');
   } catch (e) { tb.innerHTML = ''; state.pxLoaded.pxscripts = false; fail(e); }
 }
 const pxScriptDo = async (line) => { if ((await pxRun(line)) !== null) pxLoadScripts(); };
 $('#pxScriptsRefresh').onclick = () => pxLoadScripts();
 $('#pxScriptsRestart').onclick = () => pxScriptDo('restartscripts');
 $('#pxScriptStart').onclick = () => { const n = $('#pxScript').value.trim(); if (n) pxScriptDo(`startscript ${n}`); else toast('Type the script file name.', 'err'); };
-$('#pxScripts').onclick = (e) => { const c = e.target.dataset.s; if (c) pxScriptDo(`${c} ${e.target.closest('tr').dataset.name}`); };
+$('#pxScripts').onclick = async (e) => {
+  const c = e.target.dataset.s; const name = e.target.closest('tr') && e.target.closest('tr').dataset.name;
+  if (c) return pxScriptDo(`${c} ${name}`);
+  const o = e.target.dataset.o; // script order, through hubadmin.lua
+  if (o) try { await hub.pxAdmin(`!hascript${o} ${name}`); toast(`${name} moved ${o}`, 'ok'); pxLoadScripts(); } catch (err) { fail(err); }
+};

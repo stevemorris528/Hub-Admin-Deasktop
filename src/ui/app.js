@@ -63,8 +63,10 @@ function go(page) {
   if (page === 'hublists') loadHublists();
   if (page === 'bot') { loadBot(); quizTimer(); }
   if (page === 'uhreg' && !state.uhReg) uhLoadReg();
+  if (page === 'uhconf') ucGo();
   if (state.ynhub) ynGo(page);
-  if (state.ptokax) pxGo(page);
+  if (state.ptokax) { pxGo(page); pmGo(page); }
+  if (!state.uhub && !state.ynhub && !state.ptokax) { vxGo(page); vmGo(page); }
   if (page === 'dashboard') loadHubStats();
 }
 $$('#nav a').forEach((a) => (a.onclick = () => go(a.dataset.page)));
@@ -272,7 +274,7 @@ $$('[data-go]').forEach((b) => (b.onclick = async () => {
 
 const ACTIONS = {
   async broadcast() {
-    const v = await dialog({ title: 'Broadcast', text: 'Send a message to every connected user.', fields: [{ label: 'Message', multiline: true }, { label: 'Send to', options: [['bc', 'Everyone'], ['regs', 'Registered users'], ['vips', 'VIPs'], ['ops', 'Operators'], ['admins', 'Admins']] }], ok: 'Send' });
+    const v = await dialog({ title: 'Broadcast', text: 'Send a message to every connected user.', fields: [{ label: 'Message', multiline: true }, { label: 'Send to', options: [['bc', 'Everyone'], ['guests', 'Guests (not registered)'], ['regs', 'Registered users'], ['vips', 'VIPs'], ['ops', 'Operators'], ['cheefs', 'Cheefs'], ['admins', 'Admins'], ['masters', 'Masters']] }], ok: 'Send' });
     if (v && v[0].trim()) run(`${v[1]} ${v[0]}`, 'Broadcast sent');
   },
   async topic() {
@@ -511,7 +513,7 @@ function renderUsers() {
   $('#userTable tbody').innerHTML = rows.slice(0, 1000).map((u) => `
     <tr data-nick="${esc(u.nick)}"><td class="${u.op ? 'op' : ''}">${esc(u.nick)}${u.op ? ' ★' : ''}</td><td class="muted">${esc(u.desc)}</td>
     <td>${fmtSize(u.share || 0)}</td><td class="muted">${esc(u.ip || '')}</td>
-    <td class="actions-cell">${state.ptokax ? pxUserButtons() : state.ynhub ? ynUserButtons() : state.uhub ? uhUserButtons() : `<button class="ghost small" data-u="pm">PM</button><button class="ghost small" data-u="info">Info</button><button class="ghost small" data-u="reg">Register</button><button class="ghost small" data-u="kick">Kick</button><button class="small danger" data-u="ban">Ban</button>`}</td></tr>`).join('');
+    <td class="actions-cell">${state.ptokax ? pxUserButtons() : state.ynhub ? ynUserButtons() : state.uhub ? uhUserButtons() : `<button class="ghost small" data-u="pm">PM</button><button class="ghost small" data-u="info">Info</button><button class="ghost small" data-u="reg">Register</button><button class="ghost small" data-u="kick">Kick</button><button class="small danger" data-u="ban">Ban</button><button class="ghost small" data-u="vmmore">More…</button>`}</td></tr>`).join('');
 }
 $('#userFilter').oninput = renderUsers;
 $('#userTable').onclick = async (e) => {
@@ -526,6 +528,8 @@ $('#userTable').onclick = async (e) => {
     ynUserAction(b.dataset.u, nick);
   } else if (state.uhub) {
     uhUserAction(b.dataset.u, nick);
+  } else if (b.dataset.u === 'vmmore') {
+    vmUserMore(nick);
   } else if (b.dataset.u === 'reg') {
     go('reg'); $('#regNick').value = nick; $('#regPass').value = genPass(); $('#regPass').focus();
   } else if (b.dataset.u === 'info') {
@@ -573,7 +577,7 @@ function renderReg() {
       <td><select data-r="class">${regClassOptions(u.cls)}</select></td>
       <td>${u.online ? '<span class="on-badge">● online</span>' : '<span class="muted">—</span>'}</td>
       <td class="actions-cell">
-        <button class="ghost small" data-r="pass">Password</button><button class="ghost small" data-r="rename">Rename</button><button class="ghost small" data-r="info">Info</button><button class="ghost small" data-r="disable">Disable</button><button class="ghost small" data-r="enable">Enable</button><button class="small danger" data-r="del">Delete</button>
+        <button class="ghost small" data-r="pass">Password</button><button class="ghost small" data-r="rename">Rename</button><button class="ghost small" data-r="info">Info</button><button class="ghost small" data-r="disable">Disable</button><button class="ghost small" data-r="enable">Enable</button><button class="ghost small" data-vr="more">More…</button><button class="small danger" data-r="del">Delete</button>
       </td>
     </tr>`).join('') || `<tr><td colspan="4" class="muted">${state.reg.length ? 'No match.' : 'No registered users found.'}</td></tr>`;
 }
@@ -631,61 +635,50 @@ $('#regTable').addEventListener('click', async (e) => {
 });
 
 // ---------- hublists ----------
-// Registration servers that answered as NMDC hublists on port 2501 (checked Nov 2026).
-const KNOWN_HUBLISTS = [
-  { host: 'hublist.pwiam.com', name: 'PWIAM Hublist', site: 'hublist.pwiam.com' },
-  { host: 'reg.dchublist.org', name: 'DCHublist.org', site: 'dchublist.org', wrong: ['dchublist.org', 'www.dchublist.org', 'hublist.dchublist.org'] },
-  { host: 'hublist.te-home.net', name: 'Team Elite Hublist', site: 'te-home.net' },
-];
 state.hlLive = {};
-
-function renderKnownHublists() {
-  const have = new Set((state.hl ? state.hl.hosts : []).map((x) => x.toLowerCase()));
-  $('#hlKnown tbody').innerHTML = KNOWN_HUBLISTS.map((k, i) => {
-    const live = state.hlLive[k.host];
-    const wrongHere = (k.wrong || []).find((w) => have.has(w));
-    const status = live ? `<span class="${live.live ? 'on-badge' : 'danger-text'}">● ${esc(live.text)}</span>` : '<span class="muted">not checked</span>';
-    const btn = have.has(k.host) ? '<span class="on-badge">✓ On your list</span>'
-      : wrongHere ? `<button class="small" data-known-fix="${i}">Replace ${esc(wrongHere)}</button>`
-        : `<button class="small" data-known="${i}">+ Add</button>`;
-    return `<tr><td><b>${esc(k.name)}</b><div class="muted">${esc(k.site)}</div></td><td class="name">${esc(k.host)}</td><td>${status}</td><td class="actions-cell">${btn}</td></tr>`;
-  }).join('');
+// Verlihub keeps one plain list of addresses (hublist_host). An address turned off is taken off that list and kept
+// here, per hub, so it can be turned back on.
+const hlOffKey = () => 'hloff:' + ($('#connHub').dataset.addr || '');
+const hlOff = () => { try { return JSON.parse(localStorage.getItem(hlOffKey())) || []; } catch { return []; } };
+const hlSetOff = (list) => localStorage.setItem(hlOffKey(), JSON.stringify([...new Set(list)]));
+// Address typed by the user: no scheme, path or port. Returns null (and says why) if it can't be used.
+function hlClean(raw, except) {
+  let v = String(raw || '').trim().replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '');
+  if (!v) return null;
+  const m = v.match(/^(.+):(\d+)$/);
+  if (m) {
+    v = m[1];
+    if (Number(m[2]) !== state.hl.port) toast(`Verlihub uses one port (${state.hl.port}) for every hublist, so :${m[2]} was dropped. Change the port under Options if needed.`, 'err');
+  }
+  if (/\s/.test(v)) { toast('An address cannot have spaces.', 'err'); return null; }
+  const low = v.toLowerCase();
+  if ([...state.hl.hosts, ...hlOff()].some((x) => x.toLowerCase() === low && x.toLowerCase() !== (except || '').toLowerCase())) { toast(`${v} is already in the list.`, 'err'); return null; }
+  return v;
 }
 
-$('#hlKnown').onclick = async (e) => {
-  if (!state.hl) return toast('Connect to the hub first.', 'err');
-  const add = e.target.closest('[data-known]');
-  const fix = e.target.closest('[data-known-fix]');
-  if (add) {
-    const k = KNOWN_HUBLISTS[Number(add.dataset.known)];
-    saveHublists({ ...state.hl, hosts: [...state.hl.hosts, k.host] }, `${k.host} added`);
-  } else if (fix) {
-    const k = KNOWN_HUBLISTS[Number(fix.dataset.knownFix)];
-    const hosts = state.hl.hosts.map((x) => ((k.wrong || []).includes(x.toLowerCase()) ? k.host : x));
-    saveHublists({ ...state.hl, hosts: [...new Set(hosts)] }, `Replaced with ${k.host} (the real registration address)`);
-  }
-};
-
 $('#hlCheck').onclick = async () => {
-  const hosts = [...new Set([...KNOWN_HUBLISTS.map((k) => k.host), ...(state.hl ? state.hl.hosts : [])])];
+  if (!state.hl) return toast('Connect to the hub first.', 'err');
+  const hosts = [...new Set([...state.hl.hosts, ...hlOff()])];
+  if (!hosts.length) return toast('There are no addresses to check.', 'err');
   $('#hlCheckMsg').textContent = 'Checking…'; $('#hlCheck').disabled = true;
   try {
     const res = await hub.hublistProbe(hosts, state.hl ? state.hl.port : 2501);
     res.forEach((r) => (state.hlLive[r.host] = r));
     $('#hlCheckMsg').textContent = `${res.filter((r) => r.live).length} of ${res.length} answer as hublists.`;
-    renderKnownHublists(); renderHublists();
+    renderHublists();
   } catch (e) { fail(e); $('#hlCheckMsg').textContent = ''; }
   $('#hlCheck').disabled = false;
 };
-renderKnownHublists();
 
 function renderHublists() {
-  renderKnownHublists();
   const h = state.hl; if (!h) return;
-  $('#hlTable tbody').innerHTML = h.hosts.map((host, i) => `
-    <tr><td class="name">${esc(host)}</td><td class="muted">port ${h.port}</td>
+  const off = hlOff().filter((x) => !h.hosts.some((y) => y.toLowerCase() === x.toLowerCase()));
+  const rows = [...h.hosts.map((host) => ({ host, on: true })), ...off.map((host) => ({ host, on: false }))];
+  $('#hlTable tbody').innerHTML = rows.map(({ host, on }) => `
+    <tr data-host="${esc(host)}" data-on="${on ? 1 : 0}"><td class="name${on ? '' : ' muted'}">${esc(host)}</td><td class="muted">port ${h.port}</td>
+    <td>${on ? '<span class="on-badge">● on</span>' : '<span class="muted">off</span>'}</td>
     <td>${state.hlLive[host] ? `<span class="${state.hlLive[host].live ? 'on-badge' : 'danger-text'}">● ${esc(state.hlLive[host].text)}</span>` : ''}</td>
-    <td class="actions-cell"><button class="small danger" data-hl="${i}">Remove</button></td></tr>`).join('')
+    <td class="actions-cell"><button class="ghost small" data-hla="edit">Edit</button><button class="ghost small" data-hla="toggle">${on ? 'Turn off' : 'Turn on'}</button><button class="small danger" data-hla="remove">Remove</button></td></tr>`).join('')
     || '<tr><td class="muted">No hublist addresses. Add one below.</td></tr>';
   $('#hlPort').value = h.port;
   const auto = h.period > 0;
@@ -714,22 +707,34 @@ async function saveHublists(next, label) {
 $('#hlReload').onclick = loadHublists;
 $('#hlAdd').onclick = async () => {
   if (!state.hl) return toast('Connect to the hub first.', 'err');
-  let v = $('#hlNew').value.trim().replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '');
+  const v = hlClean($('#hlNew').value);
   if (!v) return;
-  const m = v.match(/^(.+):(\d+)$/);
-  if (m) {
-    v = m[1];
-    if (Number(m[2]) !== state.hl.port) toast(`Verlihub uses one port (${state.hl.port}) for every hublist, so :${m[2]} was dropped. Change the port under Options if needed.`, 'err');
-  }
-  if (state.hl.hosts.some((x) => x.toLowerCase() === v.toLowerCase())) return toast(`${v} is already in the list.`, 'err');
   if (await saveHublists({ ...state.hl, hosts: [...state.hl.hosts, v] }, `${v} added`)) $('#hlNew').value = '';
 };
 $('#hlNew').onkeydown = (e) => { if (e.key === 'Enter') $('#hlAdd').click(); };
 $('#hlTable').onclick = async (e) => {
-  const b = e.target.closest('[data-hl]'); if (!b) return;
-  const host = state.hl.hosts[Number(b.dataset.hl)];
-  if (!(await dialog({ title: `Remove ${host}?`, text: 'The hub will stop registering on this hublist.', ok: 'Remove', danger: true }))) return;
-  saveHublists({ ...state.hl, hosts: state.hl.hosts.filter((x) => x !== host) }, `${host} removed`);
+  const b = e.target.closest('[data-hla]'); if (!b || !state.hl) return;
+  const tr = b.closest('tr'); const host = tr.dataset.host; const on = tr.dataset.on === '1';
+  const what = b.dataset.hla;
+  if (what === 'remove') {
+    if (!(await dialog({ title: `Remove ${host}?`, text: on ? 'The hub will stop registering on this hublist.' : 'It is taken off the list for good.', ok: 'Remove', danger: true }))) return;
+    if (on) saveHublists({ ...state.hl, hosts: state.hl.hosts.filter((x) => x !== host) }, `${host} removed`);
+    else { hlSetOff(hlOff().filter((x) => x !== host)); renderHublists(); toast(`${host} removed`, 'ok'); }
+  } else if (what === 'toggle') {
+    if (on) {
+      hlSetOff([...hlOff(), host]);
+      if (!(await saveHublists({ ...state.hl, hosts: state.hl.hosts.filter((x) => x !== host) }, `${host} turned off`))) hlSetOff(hlOff().filter((x) => x !== host));
+    } else if (await saveHublists({ ...state.hl, hosts: [...state.hl.hosts, host] }, `${host} turned on`)) {
+      hlSetOff(hlOff().filter((x) => x !== host)); renderHublists();
+    }
+  } else if (what === 'edit') {
+    const r = await dialog({ title: `Change ${host}`, fields: [{ label: 'Hublist address', value: host }], ok: 'Save' });
+    if (!r) return;
+    const v = hlClean(r[0], host);
+    if (!v || v === host) return;
+    if (on) saveHublists({ ...state.hl, hosts: state.hl.hosts.map((x) => (x === host ? v : x)) }, `${host} changed to ${v}`);
+    else { hlSetOff(hlOff().map((x) => (x === host ? v : x))); renderHublists(); toast(`${host} changed to ${v}`, 'ok'); }
+  }
 };
 $('#hlSave').onclick = () => {
   if (!state.hl) return toast('Connect to the hub first.', 'err');

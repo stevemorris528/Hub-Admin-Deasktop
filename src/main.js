@@ -1,4 +1,5 @@
-const { app, BrowserWindow, WebContentsView, ipcMain, safeStorage, Menu } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, safeStorage, Menu, dialog } = require('electron');
+const uconf = require('./uhubconf');
 const { AsyncLocalStorage } = require('async_hooks');
 const path = require('path');
 const fs = require('fs');
@@ -252,6 +253,13 @@ handle('hub:stats', async (_e, what) => (await need().command(what, { match: STA
 handle('px:commands', async () => [...await ptokax.allowed(need())]);
 handle('px:accounts', () => ptokax.accounts(need()));
 handle('px:editAccount', (_e, what, nick, value) => ptokax.editAccount(need(), what, nick, value));
+handle('uconf:pick', async (e) => { const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender) || win, { title: 'The hub\'s uhub.conf', defaultPath: fs.existsSync('C:\\uhub\\uhub.conf') ? 'C:\\uhub\\uhub.conf' : undefined, filters: [{ name: 'uHub settings', extensions: ['conf'] }], properties: ['openFile'] }); return r.canceled ? null : r.filePaths[0]; });
+handle('uconf:read', (_e, f) => uconf.read(f));
+handle('uconf:save', (_e, f, changes) => uconf.save(f, changes));
+handle('uconf:plugins', (_e, f, list) => uconf.savePlugins(f, list));
+handle('uconf:readFile', (_e, f, t) => uconf.readFile(f, t));
+handle('uconf:writeFile', (_e, f, t, text) => uconf.writeFile(f, t, text));
+handle('px:admin', (_e, line) => ptokax.admin(need(), line));
 handle('px:info', () => need().pxInfo || null);
 handle('px:act', (_e, what, nick, addr, msg) => ptokax.act(need(), what, nick, addr, msg));
 

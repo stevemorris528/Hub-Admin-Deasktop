@@ -12,6 +12,8 @@ const QUIET = new Set(['say', 'pmprofile', 'mc', 'pm', 'opm', 'redirectall', 'lo
 const LISTS_PASSWORDS = new Set(['usershowreg', 'usr']);
 const flat = (s) => s.replace(/\s+/g, ' ').trim(); // line ends may come back changed
 const ECHO = /^\[[^\]\r\n]*\] \xa7/;
+// Commands whose answer has a known shape: only that is taken for the answer, whichever nick the hub sends it from.
+const ANSWER = { hubinfo: /Hub Information|Core Information|Userlimit: /, help: /These commands are available to you/ };
 
 // "§cmd", "!cmd" and "cmd" are the same; "+cmd" (the hub's user commands) is sent as it is.
 const lineFor = (line) => { const l = line.trim(); return l.startsWith('+') ? l : PREFIX + l.replace(/^[\xa7!$]/, ''); };
@@ -45,9 +47,17 @@ async function command(c, line) {
     let echoed = text[0] !== PREFIX || !(c.echoes || first); // this hub repeats commands: only what comes after that is the answer
     const bot = c.hubSecurity;
     const accept = (sender, t, pm) => {
-      if (bot ? sender !== bot : !sender || sender === c.opts.nick) return false;
+      if (sender === c.opts.nick) return false;
+      if (ANSWER[word] && !sender) return ANSWER[word].test(t); // some hubs send it as plain hub text, with no nick
+      if (!sender) return false;
+      if (ECHO.test(t)) { if ((!bot || sender === bot) && flat(t).includes(flat(text))) { c.echoes = true; echoed = true; } return false; }
+      if (ANSWER[word]) { // a known shape is the answer, whoever sends it; the help list also shows who the hub's bot really is
+        if (!ANSWER[word].test(t)) return false;
+        if (word === 'help') c.hubSecurity = sender;
+        return true;
+      }
+      if (bot && sender !== bot) return false;
       if (pm && /^SpamWarning \d/.test(t)) return true;
-      if (ECHO.test(t)) { if (flat(t).includes(flat(text))) { c.echoes = true; echoed = true; } return false; }
       return echoed || pm;
     };
     if (LISTS_PASSWORDS.has(word)) c.hideList = true;

@@ -95,25 +95,26 @@ async function ynInfo() {
   const u = (kv['Users (current/peak/record)'] || '').split(' / ');
   const s = (r.match(/Sharelimit: (.*?) \(max: (.*)\)/) || []).slice(1);
   const sl = (kv['Slots (min/max)'] || '').split(' / ');
-  state.ynInfo = { kv, topic: t ? t[2].trim() : '', users: u[0], peak: u[1], record: u[2], limits: {
+  state.ynInfo = { raw: r, kv, topic: t ? t[2].trim() : '', users: u[0], peak: u[1], record: u[2], limits: {
     userlimit: kv.Userlimit, setminshare: s[0], setmaxshare: s[1], setmaxhubs: kv.Hubs, setminslots: sl[0], setmaxslots: sl[1], setslotratio: kv.Slotratio, workpace: kv.Workpace } };
   return state.ynInfo;
 }
 async function ynLoadStats() {
-  if (!state.online || ynBusy || !ynCan('hubinfo')) return;
+  if (!state.online || ynBusy) return; // asked even when the help list doesn't show §hubinfo: the hub says if it's refused
   ynBusy = true;
   try {
     const i = await ynInfo();
     if (i) {
       if (i.kv['Hub name']) $('#dashHubName').textContent = i.kv['Hub name'];
       $('#dashTopic').textContent = i.topic || 'No topic';
-      if (i.users) { $('#ynUsers').textContent = `${i.users} / ${i.kv.Userlimit || '–'}`; $('#ynUsersNote').textContent = `peak ${i.peak}, record ${i.record}`; }
+      if (i.users) { $('#ynUsers').textContent = `${i.users} / ${i.kv.Userlimit || '–'}`; $('#ynUsersNote').textContent = `peak ${i.peak}, record ${i.record}`; } else $('#ynUsersNote').textContent = `Hub info answer not understood: ${Object.keys(i.kv).slice(0, 4).join(', ') || 'empty'}`;
       $('#ynCpu').textContent = (i.kv['CPU usage'] || '–').split(' ')[0];
       const m = (i.kv['Memory usage'] || '').match(/^(.+?) \((.+)\)$/);
       if (m) { $('#ynRam').textContent = m[1]; $('#ynRamNote').textContent = `peak ${m[2]}`; }
       $('#ynUptime').textContent = i.kv.Uptime || '–'; $('#ynUptimeNote').textContent = i.kv.Version ? `YnHub ${i.kv.Version}` : '';
     }
-  } catch { /* keep the last values */ }
+    else $('#ynUsersNote').textContent = 'The hub refused §hubinfo';
+  } catch (e) { if ($('#ynUsers').textContent === '–') $('#ynUsersNote').textContent = `§hubinfo: ${e.message}`; } // keep the last values; say why there are none
   ynBusy = false;
 }
 
@@ -256,7 +257,7 @@ async function ynListReg() {
       : l.rows.map((r) => r.match(/^(\S+)\s+(.+) \((.+)\)$/)).filter(Boolean).map((m) => ({ nick: m[1], profile: m[2].trim(), exp: m[3].replace(/^expires: /, '') }))).filter((u) => find.has(u.nick));
     ynCount('#ynRegMsg', rows.length, l.one || find.own ? rows.length : l.total);
     tb.innerHTML = rows.map((u) => `<tr data-nick="${esc(u.nick)}" data-profile="${esc(u.profile)}"><td><b>${esc(u.nick)}</b></td><td>${ynCan('setprofile') ? `<select data-r="profile">${ynProfileOptions(u.profile)}</select>` : esc(u.profile)}</td><td class="muted">${esc(u.exp)}</td><td class="actions-cell">${
-      [['info', 'Details', 'showreg'], ['pass', 'Password', 'changereg'], ['show', 'Show password', 'showpass'], ['more', 'More…']].filter((b) => !b[2] || ynCan(b[2])).map(([k, t]) => `<button class="ghost small" data-r="${k}">${t}</button>`).join('')
+      [['info', 'Details', 'showreg'], ['pass', 'Password', 'changereg'], ['show', 'Show password', 'showpass'], ['ips', 'Allowed IPs', 'showaccountip'], ['more', 'More…']].filter((b) => !b[2] || ynCan(b[2])).map(([k, t]) => `<button class="ghost small" data-r="${k}">${t}</button>`).join('')
     }${ynCan('delreg') ? '<button class="small danger" data-r="del">Delete</button>' : ''}</td></tr>`).join('') || ynNone(4, 'No accounts found.');
   } catch (e) { tb.innerHTML = ''; fail(e); }
 }
@@ -295,6 +296,17 @@ $('#ynRegTable').addEventListener('click', async (e) => {
   const { nick } = b.closest('tr').dataset; const what = b.dataset.r;
   if (what === 'info') ynShow(`showreg all ${nick}`, nick);
   else if (what === 'show') ynShow(`showpass ${nick}`, nick);
+  else if (what === 'ips') {
+    // "Required IP/IP pattern for <nick> is: <ips>" (empty = any IP)
+    const r = await ynRun(`showaccountip ${nick}`); if (r === null) return;
+    const m = r.match(/Required IP\/IP pattern for \S+ is: ?(.*)/); if (!m) return dialog({ title: nick, text: ynPlain(r) });
+    const cur = m[1].trim();
+    if (!ynCan('setaccountip')) return dialog({ title: `Allowed IPs: ${nick}`, text: cur || 'Any IP (not limited).' });
+    const v = await dialog({ title: `Allowed IPs: ${nick}`, text: cur ? '' : 'Now: any IP (not limited).', fields: [{ label: 'Only allow these IPs or ranges (; between, empty = any IP)', value: cur }], ok: 'Save' });
+    if (!v || v[0].trim() === cur) return;
+    if (/\s/.test(v[0].trim())) { toast('No spaces: put ; between the IPs.', 'err'); return; }
+    ynRegDo(`setaccountip ${nick} ${v[0].trim()}`.trim());
+  }
   else if (what === 'pass') {
     const v = await dialog({ title: `New password for ${nick}`, fields: [{ label: 'Password', value: genPass() }], ok: 'Set password' });
     if (!v) return;
