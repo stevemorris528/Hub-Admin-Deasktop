@@ -6,10 +6,10 @@ It works out what software the hub runs and shows only the pages that fit it:
 
 | Hub | What you can manage |
 |---|---|
-| **Verlihub** | MOTD and docs, welcome PM, users, registered users, hublists, hub settings |
-| **uHub** | Users, registered users |
-| **YnHub** | Users, accounts, bans, text commands, hub settings |
-| **PtokaX** | Users, accounts, bans, scripts |
+| **Verlihub** | MOTD and docs, welcome PM, users, registered users, bans, user rights, finding users, connection types, client rules, hublists, redirects, scripts and their settings, plugins, hub tools, hub settings |
+| **uHub** | Users, registered users, hub settings (the app must be able to open the hub's `uhub.conf` file) |
+| **YnHub** | Users, accounts and their allowed IPs, bans, text commands, hub settings |
+| **PtokaX** | Users, accounts, bans, scripts and their order, hub settings, redirects, hublists, MOTD, profiles |
 
 Every hub also has a dashboard, an AI bot page, main chat, private messages and a command console. You can have several hubs open at once, each in its own tab.
 
@@ -19,13 +19,13 @@ Saved passwords are encrypted with your Windows account.
 
 1. Download the zip from **Releases**, on the right of this page.
 2. Extract it to a folder.
-3. Run **Verlihub Admin.exe**.
+3. Run **Hub Admin.exe**.
 
 You need an account on the hub with operator rights. What you can change depends on that account's level.
 
-## PtokaX accounts
+## PtokaX script
 
-To list and edit the accounts on a PtokaX hub, the hub needs a small script called `hubadmin.lua`. It has its own repository: **ptokax-hubadmin**.
+For the accounts, hub settings, redirects, hublists, MOTD and profiles pages, and to change the script order, a PtokaX hub needs a small script called `hubadmin.lua`. It has its own repository: **ptokax-hubadmin**.
 
 ## AI bot
 
