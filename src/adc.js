@@ -105,6 +105,7 @@ class AdcClient extends NmdcClient {
     const what = STATUS[Number(code.slice(1))];
     const text = what ? what + (p[1] && p[1] !== what ? ` (${p[1]})` : '') : p[1] || 'The hub refused the connection';
     this.failed = text;
+    if (/Protocol flood detected/.test(text)) this._flooded();
     this._refuse(text, !this.loggedIn && !RETRY_OK.includes(code.slice(1)));
     if (this.loggedIn) this.disconnect();
   }
@@ -169,11 +170,17 @@ class AdcClient extends NmdcClient {
 
   command(line, opts) { return this.isUhub ? uhub.command(this, line, opts) : super.command(line, opts); }
 
-  say(text) { this._chatLine(`BMSG ${this.sid} ${esc(text.replace(/\r\n/g, '\n'))}\n`); }
+  say(text) { if (this._limited()) this.chatPacer.run(() => this._sayNow(text)); else this._sayNow(text); }
+  _sayNow(text) { this._chatLine(`BMSG ${this.sid} ${esc(text.replace(/\r\n/g, '\n'))}\n`); }
 
   pm(nick, text) {
+    this._canPm(nick);
+    if (this._limited()) this.pmPacer.run(() => this._pmNow(nick, text)); else this._pmNow(nick, text);
+  }
+  _canPm(nick) { if (![...this.sids.values()].some((u) => u.NI === nick)) throw new Error(`${nick} is not in the hub's user list`); }
+  _pmNow(nick, text) {
     const sid = [...this.sids].find(([, u]) => u.NI === nick);
-    if (!sid) throw new Error(`${nick} is not in the hub's user list`);
+    if (!sid) return; // left while the message waited its turn
     this._chatLine(`EMSG ${this.sid} ${sid[0]} ${esc(text.replace(/\r\n/g, '\n'))} PM${this.sid}\n`);
   }
 }

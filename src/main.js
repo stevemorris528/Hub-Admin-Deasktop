@@ -191,14 +191,20 @@ function startClient(h, p) {
   });
 }
 
+// Hubs that banned us for sending chat lines too fast: there we always take it slowly, whatever our class.
+const slowFile = () => path.join(app.getPath('userData'), 'slow-hubs.json');
+const slowKey = (p) => `${p.host}:${Number(p.port) || 411}`.toLowerCase();
+function slowHubs() { try { const l = JSON.parse(fs.readFileSync(slowFile(), 'utf8')); return Array.isArray(l) ? l : []; } catch { return []; } }
+
 function openClient(h, p, pre) {
   const label = (p.proto === 'adc' ? 'ADC' : 'NMDC') + (p.tls ? 'S' : '');
   const c = new (p.proto === 'adc' ? AdcClient : NmdcClient)({
     host: p.host, port: Number(p.port) || 411, nick: p.nick, password: p.password,
-    encoding: p.encoding || 'utf8', tls: !!p.tls, cmdPrefix: p.cmdPrefix || '!', hubSecurity: p.hubSecurity || '', pid: p.proto === 'adc' ? adcPid() : undefined,
+    encoding: p.encoding || 'utf8', tls: !!p.tls, cmdPrefix: p.cmdPrefix || '!', hubSecurity: p.hubSecurity || '', slow: slowHubs().includes(slowKey(p)), pid: p.proto === 'adc' ? adcPid() : undefined,
     checkEvery: Number(process.env.VHADMIN_CHECK_MS) || undefined, answerWithin: Number(process.env.VHADMIN_ANSWER_MS) || undefined,
   });
   h.client = c;
+  c.on('flooded', () => { try { fs.writeFileSync(slowFile(), JSON.stringify([...new Set([...slowHubs(), slowKey(p)])])); } catch { /* only this session then */ } });
   c.on('status', (s) => {
     if (c !== h.client) return;
     if (s.state === 'online') {

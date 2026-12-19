@@ -28,6 +28,10 @@ function lockToKey(lock) {
 const escapeText = (s) => s.replace(/\$/g, '&#36;').replace(/\|/g, '&#124;');
 const unescapeText = (s) => s.replace(/&#36;/g, '$').replace(/&#124;/g, '|').replace(/&amp;/g, '&');
 
+// Verlihub bans whoever is below operator for 30 minutes after more than 5 chat lines (or 5 PMs) in 10 seconds.
+const VH_PACE_COUNT = 4;
+const VH_PACE_MS = 12000;
+
 class NmdcClient extends EventEmitter {
   constructor(opts) {
     super();
@@ -39,6 +43,7 @@ class NmdcClient extends EventEmitter {
     this.buf = Buffer.alloc(0);
     this.waiters = [];
     this.queue = Promise.resolve();
+    this.chatPacer = new Pacer(VH_PACE_COUNT, VH_PACE_MS); this.pmPacer = new Pacer(VH_PACE_COUNT, VH_PACE_MS);
   }
 
   // pre: { sock, head, hello } = a socket already opened by the protocol detection, and what it received so far.
@@ -53,6 +58,7 @@ class NmdcClient extends EventEmitter {
     this.sock.on('error', (e) => this.emit('status', { state: 'error', text: e.message }));
     this.sock.on('close', () => {
       this.loggedIn = false;
+      this.chatPacer.stop(); this.pmPacer.stop();
       clearInterval(this.pinger); clearTimeout(this.probeTimer);
       this.waiters.splice(0).forEach((w) => w.reject(new Error('Disconnected')));
       this.emit('status', { state: 'disconnected', text: 'Disconnected' });
@@ -202,10 +208,12 @@ class NmdcClient extends EventEmitter {
   // noSender: hub text without a nick (ADC only); it can still answer a hub command.
   _chat(from, text, pm, noSender = false) {
     if (this.pxProbe && !this.pxMyIp && from && from === this.hubSecurity && /^[^\n]*: [\da-f]*[.:][\da-f.:]+$/i.test(text)) { this.pxProbe = false; return; } // the answer to the connection check
+    if (/Protocol flood detected/.test(text)) this._flooded();
     this.emit('chat', { from, text: this.isYnhub ? ynhub.forChat(this, text) : text, pm, time: Date.now() });
     // Hand the message to whoever is waiting for a command reply
     for (let i = 0; i < this.waiters.length; i++) {
       const w = this.waiters[i];
+      if (w.waiting) continue; // its command has not been sent yet
       if (noSender ? w.hubText && w.hubText(text) : w.accept(from, text, pm)) {
         this.waiters.splice(i, 1);
         clearTimeout(w.timer);
@@ -218,12 +226,26 @@ class NmdcClient extends EventEmitter {
 
   _paced(send) { if (this.isYnhub) this.pacer.run(send); else send(); }
 
-  say(text) { this._paced(() => this._sayNow(text)); }
+  // Verlihub's flood limits leave operators alone, unless the hub's owner changed that (opts.slow: this hub banned us for it before).
+  _limited() { return !this.isYnhub && !this.isPtokax && !this.isUhub && (!!this.opts.slow || !this.ops.has(this.opts.nick)); }
+  _flooded() { if (!this.opts.slow) { this.opts.slow = true; this.emit('flooded'); } }
+  // Runs `send` when the hub allows another line; `w` (who waits for the answer) starts its clock only then.
+  _inTurn(pacer, w, send) {
+    w.waiting = true;
+    pacer.run(() => { w.waiting = false; send(); w.start(); });
+  }
+
+  say(text) { if (this._limited()) this.chatPacer.run(() => this._sayNow(text)); else this._paced(() => this._sayNow(text)); }
   _sayNow(text) { this._raw(`<${this.opts.nick}> ${escapeText(text.replace(/\r?\n/g, '\r\n'))}|`); }
 
   pm(nick, text) {
+    const send = () => this._pmNow(nick, text);
+    if (this._limited()) this.pmPacer.run(send); else this._paced(send);
+  }
+  _canPm() {} // ADC: throws if the nick is not here
+  _pmNow(nick, text) {
     const n = this.opts.nick;
-    this._paced(() => this._raw(`$To: ${nick} From: ${n} $<${n}> ${escapeText(text.replace(/\r?\n/g, '\r\n'))}|`));
+    this._raw(`$To: ${nick} From: ${n} $<${n}> ${escapeText(text.replace(/\r?\n/g, '\r\n'))}|`);
   }
 
   // Send a chat line and wait for the reply from the hub's security bot
@@ -241,12 +263,15 @@ class NmdcClient extends EventEmitter {
         return this._maybeHubBot(sender);
       });
       const w = { accept, hubText, resolve, reject, from };
-      w.timer = setTimeout(() => {
-        this.waiters.splice(this.waiters.indexOf(w), 1);
-        reject(new Error('The hub did not answer in time'));
-      }, timeout);
+      w.start = () => {
+        w.timer = setTimeout(() => {
+          this.waiters.splice(this.waiters.indexOf(w), 1);
+          reject(new Error('The hub did not answer in time'));
+        }, timeout);
+      };
       this.waiters.push(w);
-      if (direct) this._sayNow(text); else this.say(text);
+      if (this._limited()) this._inTurn(this.chatPacer, w, () => this._sayNow(text));
+      else { w.start(); if (direct) this._sayNow(text); else this.say(text); }
     });
     const p = this.queue.then(run, run);
     this.queue = p.catch(() => {});
@@ -269,12 +294,14 @@ class NmdcClient extends EventEmitter {
     const senders = [nick, ...from];
     const run = () => new Promise((resolve, reject) => {
       if (!this.loggedIn) return reject(new Error('Not connected'));
-      this.pm(nick, text);
       const w = { accept: (sender, t, pm) => pm && senders.includes(sender) && (!match || match.test(t || '')), resolve, reject, from: nick };
-      w.timer = setTimeout(() => {
-        this.waiters.splice(this.waiters.indexOf(w), 1);
-        reject(new Error(`${nick} did not answer`));
-      }, timeout);
+      w.start = () => {
+        w.timer = setTimeout(() => {
+          this.waiters.splice(this.waiters.indexOf(w), 1);
+          reject(new Error(`${nick} did not answer`));
+        }, timeout);
+      };
+      if (this._limited()) { this._canPm(nick); this._inTurn(this.pmPacer, w, () => this._pmNow(nick, text)); } else { this.pm(nick, text); w.start(); }
       this.waiters.push(w);
     });
     // Own queue: waiting for a slow (or silent) bot must never hold up hub commands.
